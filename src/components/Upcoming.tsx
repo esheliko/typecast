@@ -34,7 +34,7 @@ export default function Upcoming({ entries: all, picks = [], today: serverToday,
   useEffect(() => { setUpcomingBadges(all); return () => setUpcomingBadges([]); }, [all]);
   const live = entries.filter((e) => e.date >= today);
   // "You may like": unreleased titles not in the library that fit your taste (lib/upcoming-picks.ts). Not counted in the header number.
-  const liked = picks.filter((e) => e.date > today);
+  const liked = picks.filter((e) => e.tba || e.date > today);
   if (!live.length && !liked.length) return null;
   const peek = live[0] ?? liked[0];
   const toggle = () => { saveUi({ upOpen: !open }); setOpen(!open); if (!open) window.dispatchEvent(new CustomEvent("lib-panel-open", { detail: "upcoming" })); };

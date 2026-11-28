@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildProfile } from "../../src/lib/foryou-rank";
-import { creditsOf, followedPeople, hype, isConnected, isPickable, rankUpcoming, upWhy, upWhyShort, type Followed, type Role, type UpCand } from "../../src/lib/upcoming-rank";
-import { dueLabel } from "../../src/lib/upcoming";
+import { creditsOf, followedPeople, hype, inMaking, isConnected, isPickable, rankUpcoming, upWhy, upWhyShort, type Followed, type Role, type UpCand } from "../../src/lib/upcoming-rank";
+import { countdown, dateLabel, dueLabel, isSoon } from "../../src/lib/upcoming";
 
 const TODAY = "2026-11-27";
 const cand = (p: Partial<UpCand> & { id: number }): UpCand => ({ genres: [], lang: "en", year: 2027, avg: 0, votes: 0, pop: 5, date: "2027-03-01", ...p });
@@ -89,4 +89,40 @@ test("dueLabel: day when near, month when far, year when not this year", () => {
   assert.equal(dueLabel("2027-01-10", TODAY), "Out 10 Jan 2027");
   assert.equal(dueLabel("2027-09-10", TODAY), "Out Sep 2027");
   assert.equal(dueLabel("", TODAY), "TBA");
+});
+
+// Sonnental: Dark's and 1899's creators only executive produce it, and it has no date or poster yet.
+const odar: Followed = { id: 232959, name: "Baran bo Odar", role: "creator", score: 6, titles: ["Dark", "1899"] };
+const friese: Followed = { id: 1075096, name: "Jantje Friese", role: "creator", score: 6, titles: ["Dark", "1899"] };
+
+test("an undated title is pickable only when the caller allows it (connected, in production)", () => {
+  const own = new Set<string>();
+  assert.equal(isPickable({ date: "" }, "tv:332595", own, TODAY, true), true);
+  assert.equal(isPickable({ date: "" }, "tv:332595", new Set(["tv:332595"]), TODAY, true), false, "in library");
+  assert.equal(isPickable({ date: "2026-10-01" }, "tv:1", own, TODAY, true), false, "a dated title still has to be unreleased");
+  assert.equal(inMaking("In Production"), true);
+  assert.equal(inMaking("Planned"), true);
+  assert.equal(inMaking("Canceled"), false);
+  assert.equal(inMaking(undefined), false);
+});
+
+test("a series produced by creators you follow is a connected pick, ranked below their own new work, undated last on ties", () => {
+  const prod = cand({ id: 50, date: "", via: [{ ...odar, role: "producer", known: "creator" }, { ...friese, role: "producer", known: "creator" }] });
+  const made = cand({ id: 51, via: [{ ...odar }] });
+  const filler = cand({ id: 52, genres: [18, 53], pop: 300 });
+  assert.equal(isConnected(prod), true);
+  assert.deepEqual(rankUpcoming([filler, prod, made], like, dislike).map((x) => x.c.id), [51, 50, 52]);
+  assert.equal(upWhy(prod, []), "Produced by Baran bo Odar (creator of Dark and 1899) and Jantje Friese (creator of Dark and 1899).");
+  assert.equal(upWhyShort(prod, []), "Produced by Baran bo Odar");
+  // Creating it beats producing it in the reason.
+  assert.equal(upWhyShort({ via: [{ ...odar, role: "producer", known: "creator" }, nolan] }, []), "From Christopher Nolan");
+  const a = cand({ id: 60, date: "" }), b = cand({ id: 61, date: "2027-03-01" });
+  assert.deepEqual(rankUpcoming([a, b], like, dislike).map((x) => x.c.id), [61, 60]);
+});
+
+test("an undated Upcoming row reads Date TBA / in production", () => {
+  const e = { date: "", approx: false, tba: true };
+  assert.equal(dateLabel(e, TODAY), "Date TBA");
+  assert.equal(countdown(e, TODAY), "in production");
+  assert.equal(isSoon(e, TODAY), false);
 });
