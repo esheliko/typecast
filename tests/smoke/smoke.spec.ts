@@ -93,7 +93,7 @@ test.describe("signed in", () => {
   test("Library shows the seeded titles, with every filter and sort", async ({ page }) => {
     const bad = watch(page);
     await visit(page, "/library", bad);
-    await expect(page.getByText("The Matrix").first()).toBeVisible();
+    await expect(page.getByText("The Matrix", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Breaking Bad").first()).toBeVisible();
     // Watch next: the seeded series in progress (just touched) leads the strip.
     const upnext = page.getByRole("region", { name: "Watch next" });
@@ -113,7 +113,8 @@ test.describe("signed in", () => {
       const rows = upcoming.locator(".up-row");
       await expect(rows.first()).toBeVisible();
       for (const row of await rows.all()) {
-        await expect(row.locator(".up-date")).toHaveText(/\d/);
+        // A "You may like" pick still in production has no date yet: "Date TBA".
+        await expect(row.locator(".up-date")).toHaveText(/\d|^Date TBA$/);
         await expect(row.locator(".pill")).not.toBeEmpty();
         await expect(row).not.toContainText(/NaN|undefined|Invalid/);
       }
@@ -152,7 +153,7 @@ test.describe("signed in", () => {
     // The server page reads these params and the client view applies them: this is the path that crashed in production.
     for (const q of ["f=watched", "f=watching", "f=watchlist", "f=partial", "s=title", "s=year", "s=yearOld", "s=rating", "s=watched", "f=watched&s=rating", "s=bogus", "k=movie", "k=tv&f=watching", "k=bogus"]) {
       await visitQuick(page, `/library?${q}`, bad);
-      await expect(page.getByText("The Matrix").or(page.getByText("Breaking Bad")).first()).toBeVisible();
+      await expect(page.getByText("The Matrix", { exact: true }).or(page.getByText("Breaking Bad")).first()).toBeVisible();
       await healthy(page, bad); // after the content is there, so a late render error still counts
     }
     // Films / Series switch: Series hides the films and keeps the shows.
@@ -188,7 +189,7 @@ test.describe("signed in", () => {
     await visit(page, "/", bad);
     await page.getByRole("link", { name: "Library" }).first().click();
     await expect(page).toHaveURL(/\/library/);
-    await expect(page.getByText("The Matrix").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("The Matrix", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
     await healthy(page, bad);
   });
 
@@ -370,13 +371,14 @@ test.describe("signed in", () => {
     await healthy(page, bad);
   });
 
-  test("Browse Upcoming: picks are unreleased, outside the library, with a release day", async ({ page }) => {
+  test("Browse Upcoming: picks are unreleased, outside the library, with a release day (or TBA when connected)", async ({ page }) => {
     const r = await page.request.get("/api/browse?list=upcoming&type=all&page=1");
     expect(r.status()).toBe(200);
     const j = await r.json();
     expect(Array.isArray(j.items)).toBe(true);
     const today = new Date().toISOString().slice(0, 10);
-    for (const it of j.items as { due?: string }[]) expect(it.due && it.due >= today, JSON.stringify(it)).toBeTruthy();
+    // An undated pick (in production, no date yet) is allowed only when something you follow is behind it.
+    for (const it of j.items as { due?: string; connected?: boolean }[]) expect(it.due ? it.due >= today : it.connected === true, JSON.stringify(it)).toBeTruthy();
   });
 
   test("/api/glimpse: pictures by person and title id (free sources, no Serper needed)", async ({ page }) => {
