@@ -36,6 +36,8 @@ export interface UpEntry extends Item {
   epName?: string;
   /** The day is not reliable (a film far in the future): show the month only. */
   approx: boolean;
+  /** No date at all yet (a suggested title in production; `date` is ""). */
+  tba?: boolean;
 }
 
 /** YYYY-MM-DD of a timestamp (ms) in the user's time zone (`tz`; UTC when not given). */
@@ -112,7 +114,8 @@ export function groupUpcoming(entries: UpEntry[], today: string): UpGroup[] {
 }
 
 /** "Wed 12 Nov" (with the year when it is not this year); "Dec 2027" for an approximate date. */
-export function dateLabel(e: Pick<UpEntry, "date" | "approx">, today: string): string {
+export function dateLabel(e: Pick<UpEntry, "date" | "approx" | "tba">, today: string): string {
+  if (e.tba) return "Date TBA";
   const y = Number(e.date.slice(0, 4)), m = Number(e.date.slice(5, 7)) - 1, d = Number(e.date.slice(8, 10));
   if (e.approx) return `${MONTHS[m]} ${y}`;
   const wd = DAYS[new Date(Date.UTC(y, m, d)).getUTCDay()];
@@ -129,10 +132,10 @@ export function dueLabel(date: string, today = localDay()): string {
 }
 
 /** "today", "in 4 days", "in 3 months", or "date may change" for an approximate date. */
-export const countdown = (e: Pick<UpEntry, "date" | "approx">, today: string) => (e.approx ? "date may change" : untilLabel(e.date, today));
+export const countdown = (e: Pick<UpEntry, "date" | "approx" | "tba">, today: string) => (e.tba ? "in production" : e.approx ? "date may change" : untilLabel(e.date, today));
 
 /** Today and tomorrow get the gold pill. */
-export const isSoon = (e: Pick<UpEntry, "date" | "approx">, today: string) => !e.approx && daysUntil(e.date, today) <= 1;
+export const isSoon = (e: Pick<UpEntry, "date" | "approx" | "tba">, today: string) => !e.approx && !e.tba && daysUntil(e.date, today) <= 1;
 
 /** The line under the title: "S5 E1 · New season", "Film · Must watch". */
 export function subLine(e: UpEntry): string {

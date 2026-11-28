@@ -5,12 +5,14 @@ import { createTtlMemo } from "./ttl-memo";
 import { interleave } from "./browse";
 import { buildEntry, dayOf, type UpEntry } from "./upcoming";
 import { tzOf } from "./today";
-import { PICK_HORIZON, creditsOf, followedPeople, isConnected, isPickable, rankUpcoming, upWhy, upWhyShort, type Followed, type Role, type Saga, type UpCand } from "./upcoming-rank";
+import { PICK_HORIZON, creditsOf, followedPeople, inMaking, isConnected, isPickable, rankUpcoming, upWhy, upWhyShort, type Followed, type Part, type Saga, type UpCand } from "./upcoming-rank";
 import type { BrowseItem, BrowseType, LibItem, MediaType } from "./types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const DAY = 24 * 3600, WEEK = 7 * DAY;
 const SEEDS = 12;
+/** Most undated connected titles checked for "in production" (one cached TMDB detail call each). */
+const UNDATED = 10;
 const PAGE = 20;
 
 /** An upcoming pick: a Browse card plus its release day and a short reason for the Library row. */
@@ -122,25 +124,40 @@ async function build(type: MediaType, lib: LibItem[], today: string, connP: Prom
   ]);
 
   const pool_ = new Map<number, UpCand>(), raw = new Map<number, any>();
-  const add = (r: any) => {
-    if (!r?.id || !r.poster_path || !isPickable({ date: dateOf(r) }, `${type}:${r.id}`, own, today)) return null;
+  // `linked`: a franchise or followed person is behind it. Only those may lack a poster or a date (a series in production by
+  // the makers of one you loved often has neither yet); genre filler needs both.
+  const add = (r: any, linked = false) => {
+    if (!r?.id || (!linked && !r.poster_path) || !isPickable({ date: dateOf(r) }, `${type}:${r.id}`, own, today, linked)) return null;
     let c = pool_.get(r.id);
     if (!c) { c = { ...toCand(r), date: dateOf(r) }; pool_.set(r.id, c); raw.set(r.id, r); }
     return c;
   };
-  for (const { saga, parts } of type === "movie" ? conn.sagas : []) for (const r of parts) { const c = add(r); if (c) c.saga = saga; }
+  for (const { saga, parts } of type === "movie" ? conn.sagas : []) for (const r of parts) { const c = add(r, true); if (c) c.saga = saga; }
   for (const { f, cast, crew } of conn.credits) {
-    // Their role on THIS title: directing / creating it, or a real part in it (not a cameo far down the bill).
-    const made = crew.filter((r) => r.media_type === type && (r.job === "Director" || r.job === "Creator")).map((r) => ({ r, role: (type === "movie" ? "director" : "creator") as Role }));
-    const acts = cast.filter((r) => r.media_type === type && (r.order == null || r.order < 10)).map((r) => ({ r, role: "actor" as Role }));
-    for (const { r, role } of [...made, ...acts]) {
-      const c = add(r);
+    // Their part on THIS title: directing / creating it, a real part in it (not a cameo far down the bill), or, for someone you
+    // follow behind the camera, executive producing it (Dark's creators only produce Sonnental).
+    const maker: Part = type === "movie" ? "director" : "creator";
+    const made = crew.filter((r) => r.media_type === type && (r.job === "Director" || r.job === "Creator")).map((r) => ({ r, role: maker }));
+    const produced = f.role === "actor" ? [] : crew.filter((r) => r.media_type === type && r.job === "Executive Producer").map((r) => ({ r, role: "producer" as Part }));
+    const acts = cast.filter((r) => r.media_type === type && (r.order == null || r.order < 10)).map((r) => ({ r, role: "actor" as Part }));
+    for (const { r, role } of [...made, ...produced, ...acts]) {
+      const c = add(r, true);
       if (!c) continue;
       const via = c.via ?? (c.via = []);
       const had = via.find((x) => x.id === f.id);
-      if (!had) via.push({ ...f, role }); else if (role !== "actor") had.role = role;
+      // Best part wins: creating / directing > producing > acting.
+      const rank = (p: Part) => (p === "actor" ? 0 : p === "producer" ? 1 : 2);
+      if (!had) via.push({ ...f, role, ...(role === "producer" ? { known: f.role } : {}) });
+      else if (rank(role) > rank(had.role)) { had.role = role; if (role !== "producer") delete had.known; else had.known = f.role; }
     }
   }
+  // Undated titles stay only when a franchise or a maker you follow (not just an actor) is behind them and TMDB says they are
+  // really being made (not cancelled or a long-dead project), best few only.
+  const undated = [...pool_.values()].filter((c) => !c.date);
+  for (const c of undated) if (!c.saga && !c.via?.some((f) => f.role !== "actor")) pool_.delete(c.id);
+  const keep = new Set((await Promise.all(rankUpcoming(undated.filter((c) => pool_.has(c.id)), like, dislike).slice(0, UNDATED).map(async ({ c }) =>
+    (inMaking(await detail(type, c.id).then((dd) => dd?.status).catch(() => null)) ? c.id : null)))).filter((x) => x != null));
+  for (const c of undated) if (!keep.has(c.id)) pool_.delete(c.id);
   for (const r of [...inGenres, ...inGenres2, ...anticipated]) add(r);
 
   // Titles only seen in a list have no themes yet: fetch them for the best-looking part of the pool (cached a week).
@@ -180,9 +197,13 @@ export async function libraryPicks(lib: LibItem[], country: string, memoOwner?: 
   return [...m, ...t].filter((p) => p.connected).sort((a, b) => b.score - a.score).slice(0, n);
 }
 
-/** An Upcoming row for a pick ("Premiere" for a new series), with its short reason. Null when its date no longer qualifies. */
+/**
+ * An Upcoming row for a pick ("Premiere" for a new series), with its short reason. Null when its date no longer qualifies.
+ * An undated pick (in production) becomes a "Date TBA" row.
+ */
 export function pickEntry(p: UpPick, today: string): (UpEntry & { why: string }) | null {
   const l = { key: p.key, type: p.type, id: p.id, title: p.title, year: p.year, poster: p.poster, status: "watchlist", priority: "someday" } as LibItem;
+  if (!p.due) return { key: l.key, type: l.type, id: l.id, title: l.title, year: l.year, poster: l.poster, date: "", kind: p.type === "movie" ? "film" : "episode", code: null, note: null, must: false, svc: null, approx: false, tba: true, why: p.short };
   const e = buildEntry(l, { date: p.due, ...(p.type === "tv" ? { s: 1, e: 1 } : {}) }, today);
   return e ? { ...e, why: p.short } : null;
 }
