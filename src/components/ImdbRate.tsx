@@ -1,8 +1,20 @@
 "use client";
 import { useEffect, useState } from "react";
+import { atLeast, levelFromCookie } from "@/lib/cpu-level";
+import { localGet, localSet } from "@/lib/local-cache";
 
 // One shared cache and a tiny batcher: every rating on screen asks in the same tick, the server answers once.
+// Scores are also kept in the browser (a score for 5 days, "no score" for 1), so reopening the app asks the server again only for new titles:
+// these badges were the second-biggest server CPU cost (2026-11-29). Past the "ok" budget level no new scores are asked for at all.
 const known = new Map<string, number | null>();
+const NS = "imdb", KEEP = 5 * 86_400_000, KEEP_NONE = 86_400_000;
+function remembered(k: string): number | null | undefined {
+  if (known.has(k)) return known.get(k);
+  const v = localGet<number | null>(NS, k, KEEP);
+  if (v === undefined || (v === null && localGet<null>(NS, k, KEEP_NONE) === undefined)) return undefined;
+  known.set(k, v);
+  return v;
+}
 const waiting = new Map<string, ((n: number | null) => void)[]>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -13,12 +25,13 @@ function flush() {
   for (let i = 0; i < batch.length; i += 40) {
     const part = batch.slice(i, i + 40);
     fetch(`/api/imdb?k=${part.map(([k]) => k).join(",")}`)
-      .then((r) => (r.ok ? r.json() : {}), () => ({}))
-      .then((d: Record<string, number>) => { for (const [k, cbs] of part) { const v = d[k] ?? null; known.set(k, v); cbs.forEach((cb) => cb(v)); } });
+      .then((r) => (r.ok ? r.json() : null), () => null)
+      .then((d: Record<string, number> | null) => { const ok = !!d && typeof d === "object"; /* a failed call is not kept: try again next open */ for (const [k, cbs] of part) { const v = d?.[k] ?? null; known.set(k, v); if (ok) localSet(NS, k, v); cbs.forEach((cb) => cb(v)); } });
   }
 }
 
 function ask(k: string, cb: (n: number | null) => void) {
+  if (atLeast(levelFromCookie(document.cookie), "lean")) return; // resting: no badge
   const list = waiting.get(k) ?? [];
   list.push(cb);
   waiting.set(k, list);
@@ -29,7 +42,8 @@ function ask(k: string, cb: (n: number | null) => void) {
 export function ImdbRate({ k, lead = "" }: { k: string; lead?: string }) {
   const [v, setV] = useState<number | null>(known.get(k) ?? null);
   useEffect(() => {
-    if (known.has(k)) { setV(known.get(k) ?? null); return; }
+    const r = remembered(k);
+    if (r !== undefined) { setV(r); return; }
     let live = true;
     ask(k, (n) => { if (live) setV(n); });
     return () => { live = false; };

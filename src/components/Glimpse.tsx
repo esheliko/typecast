@@ -1,4 +1,5 @@
 "use client";
+import { atLeast, levelFromCookie } from "@/lib/cpu-level";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { GlimpseImage } from "@/app/api/glimpse/route";
 
@@ -314,7 +315,9 @@ export function GlimpseButton({ spec, label }: { spec: GlimpseSpec; label?: stri
     let timer: ReturnType<typeof setTimeout> | undefined;
     const io = new IntersectionObserver(([e]) => {
       clearTimeout(timer);
-      if (e?.isIntersecting) timer = setTimeout(() => { prefetchGlimpse(specRef.current, false, enrichRef.current); io.disconnect(); }, 600);
+      // Only a button that stays on screen for 1.5 s (not one scrolled past), and never past the "ok" server budget level (2026-11-29):
+      // this look-ahead was the biggest server CPU cost. A pointer or finger reaching for the button still loads everything at once (`warm`).
+      if (e?.isIntersecting && !atLeast(levelFromCookie(document.cookie), "lean")) timer = setTimeout(() => { prefetchGlimpse(specRef.current, false, enrichRef.current); io.disconnect(); }, 1500);
     });
     io.observe(el);
     return () => { clearTimeout(timer); io.disconnect(); };

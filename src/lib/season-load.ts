@@ -1,4 +1,6 @@
 import { lineCacheKey, lineParams, type HiddenLine, type SpoilerLine } from "./spoiler-line";
+import { localGet, localSet } from "./local-cache";
+import { atLeast, levelFromCookie } from "./cpu-level";
 import type { EpisodeFaces } from "./episode-faces";
 import type { Episode } from "./types";
 
@@ -47,7 +49,11 @@ export function loadImdbEps(tv: number, s: number): Promise<Record<number, numbe
   const k = `${tv}:${s}`;
   let p = imdbCache.get(k);
   if (!p) {
-    p = fetch(`/api/imdb?tv=${tv}&s=${s}`).then((r) => (r.ok ? r.json() : { eps: {} }), () => ({ eps: {} })).then((d) => (d.eps ?? {}) as Record<number, number>);
+    // Kept in the browser for a day (server CPU budget, 2026-11-29); past the "ok" level no scores are asked for.
+    const kept = localGet<Record<number, number>>("imdb-eps", k, 86_400_000);
+    if (kept) p = Promise.resolve(kept);
+    else if (typeof document !== "undefined" && atLeast(levelFromCookie(document.cookie), "lean")) p = Promise.resolve({});
+    else p = fetch(`/api/imdb?tv=${tv}&s=${s}`).then((r) => (r.ok ? r.json() : null), () => null).then((d) => { if (d?.eps) localSet("imdb-eps", k, d.eps); return (d?.eps ?? {}) as Record<number, number>; });
     imdbCache.set(k, p);
     setTimeout(() => { if (imdbCache.get(k) === p) imdbCache.delete(k); }, 5 * 60_000);
   }
