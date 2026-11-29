@@ -65,6 +65,7 @@ Next.js 16 (App Router) + Supabase (email/password auth, RLS) + TMDB. See README
 - "Today" is the user's own day, never `new Date().toISOString().slice(0, 10)`; use `src/lib/today.ts` (`tzOf`, `todayFor`). Details: `docs/dev-notes.md#today`.
 - Where to watch has gaps: a country with no entry is "we don't know", never "Not available"; use pure `whereVerdict` (`src/lib/where.ts`). Details: `docs/dev-notes.md#where`.
 - Decorative sections (suggestions, awards, marks) must fail soft: catch and render nothing or a small note, never let them take the page down.
+- Server CPU budget (Vercel Hobby pauses the project when the account CPU allowance runs out): no request on page load or scroll without weighing its CPU; prefer intent or a browser-kept answer (`src/lib/local-cache.ts`). The proxy steps extras down by `src/lib/cpu-level.ts`. Read `docs/features/cpu-budget.md` before changing.
 - Watching now (`/watching`): no runtime AI; later episodes are never shown while spoilers are hidden; never reuse a `wx-` class name (grep first). Read `docs/features/watching-now.md` and `docs/features/who.md` before changing.
 - Glimpse (profile-card sheet on titles, cast, credits): spoiler-scoped on /watching. Read `docs/features/glimpse.md` before changing.
 - Spoiler line: a Watching series' saved place is its spoiler line everywhere; pure rules `src/lib/spoiler-line.ts`, enforced server-side (`lineFor`). Read `docs/features/spoilers.md` before changing.

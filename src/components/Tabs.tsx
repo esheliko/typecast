@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { atLeast, levelFromCookie } from "@/lib/cpu-level";
 
 const TABS = [
   { href: "/", label: "Browse", icon: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>' },
@@ -26,11 +27,20 @@ export default function Tabs({ where }: { where: "top" | "bottom" }) {
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
+  // Prefetch a tab only once a pointer or finger reaches for it (2026-11-29, server CPU budget): prefetching every tab on every app open re-rendered
+  // Library and Settings on the server each time, about a sixth of all server CPU. Touchstart/hover still gives a head start; loading.tsx covers the rest.
+  // Past the "ok" budget level there is no prefetching at all.
+  const [want, setWant] = useState<Set<string>>(() => new Set());
+  const intent = (h: string) => () => {
+    if (want.has(h) || atLeast(levelFromCookie(document.cookie), "lean")) return;
+    setWant((w) => new Set(w).add(h));
+  };
   const active = (h: string) => (h === "/" ? path === "/" || path.startsWith("/title") || path.startsWith("/person") : path.startsWith(h));
   return (
     <nav ref={nav} className={where === "top" ? "tabs-top" : "tabs-bottom"} aria-label="Sections">
       {TABS.map((t) => (
-        <Link key={t.href} className="tab" href={t.href} prefetch={shown && armed !== null && t.href !== armed} aria-current={active(t.href) ? "page" : undefined}
+        <Link key={t.href} className="tab" href={t.href} prefetch={shown && armed !== null && t.href !== armed && want.has(t.href)} aria-current={active(t.href) ? "page" : undefined}
+          onPointerEnter={intent(t.href)} onTouchStart={intent(t.href)} onFocus={intent(t.href)}
           onClick={() => { if (t.href === "/" && path === "/") window.dispatchEvent(new Event("tc:clear-search")); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: t.icon }} />
           {t.label}

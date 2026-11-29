@@ -11,6 +11,7 @@ import ManageUsers from "@/components/ManageUsers";
 import { signOut } from "@/app/actions";
 import { listUsers } from "@/app/users-actions";
 import { isAdminEmail } from "@/lib/admin";
+import { cpuLevel, cpuTotals } from "@/lib/cpu-budget";
 import CalendarFeed from "@/components/CalendarFeed";
 import { getCalendarToken, getProfile } from "@/lib/library";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export default async function Setup() {
       </div>
       <h2>Import and sync</h2>
       <div className="card set"><LetterboxdPanel link={profile.letterboxd} />{cal.available && <CalendarFeed initial={cal.token} />}</div>
-      {admin && <><h2>Users</h2>{users ? <div className="card set"><ManageUsers users={users} /></div> : <p className="muted small">Couldn&apos;t load users. Check that SUPABASE_SERVICE_ROLE_KEY is set.</p>}</>}
+      {admin && <><h2>Users</h2>{users ? <div className="card set"><ManageUsers users={users} /></div> : <p className="muted small">Couldn&apos;t load users. Check that SUPABASE_SERVICE_ROLE_KEY is set.</p>}<CpuLine /></>}
       <h2>Account</h2>
       <div className="card set">
         <div className="srow"><span>Signed in</span><span className="sval"><span>{data?.claims?.email as string | undefined}</span></span></div>
@@ -46,4 +47,14 @@ export default async function Setup() {
       <p className="foot">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is provided by JustWatch.</p>
     </div>
   );
+}
+
+/** Admin only: the server CPU this app measured (docs/features/cpu-budget.md). Shows the last totals this server instance heard; nothing when unknown. */
+function CpuLine() {
+  const t = cpuTotals();
+  if (!t.known) return null;
+  const min = (ms: number) => Math.round(ms / 6000) / 10;
+  const level = cpuLevel();
+  const note = { ok: "", lean: " · saving: background loading is off", low: " · saving: extras are off", stop: " · resting" }[level];
+  return <p className="muted small">Server CPU: {min(t.today)} min today, {min(t.month)} of {min(t.budget)} min in the last 31 days{note}.</p>;
 }
