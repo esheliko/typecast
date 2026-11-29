@@ -15,10 +15,15 @@ const FLUSH_MS = 60_000;          // at most one database call a minute per inst
 const FLUSH_AT_MS = 5_000;        // sooner when 5 s of CPU are waiting (a busy instance)
 const STALE_MS = 15 * 60_000;     // a level older than this is forgotten (treated as "ok")
 
+/** True on a Vercel deployment (production or preview, both draw on the account allowance). */
+export const onVercel = () => !!process.env.VERCEL;
+
 const usNow = () => { const c = process.cpuUsage(); return c.user + c.system; };
 
 /** Count the CPU used since the last call. Returns a promise when it is time to report it (hand it to `after()` / `waitUntil`), else null. */
 export function cpuTick(): Promise<void> | null {
+  // Only Vercel's CPU counts against the allowance: CI, local builds and smoke runs (which have the service key too) never report.
+  if (!onVercel()) return null;
   const m = meter();
   const us = usNow();
   m.pending += Math.max(0, us - m.lastUs) / 1000;

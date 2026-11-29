@@ -35,12 +35,13 @@ Real cost on Vercel is higher per request (cold instances, colder JIT), but the 
 
 The proxy enforces it, and sets the `tc_budget` cookie so the browser skips background calls without asking. The screens behind the blocked routes already fail soft. Levels come back by themselves as days roll out of the 31-day window.
 
-4. **Runaway guard.** The proxy answers 429 to more than 240 API requests a minute from one user (per instance).
+4. **Runaway guard.** The proxy answers 429 to more than 600 API requests a minute from one user (per instance). A real session stays far below; a runaway loop goes far above.
 5. **Manual switch.** `CPU_BUDGET_FORCE=lean|low|stop` (or `ok` to ignore the meter) as a Vercel environment variable overrides the level from the next deploy on.
 6. **Visibility.** The admin sees "Server CPU: X min today, Y of Z min in the last 31 days" at the bottom of the Users section in Settings.
 
 ## Rules
 
 - Never add a request that runs on page load or on scroll without asking whether it is worth its CPU. Prefer intent (pointer, focus, tap) or a browser-kept answer.
+- Only on Vercel (`VERCEL` set): CI, local builds and smoke runs never report CPU and are never rate-limited (the smoke suite runs many tests at once as one user). `CPU_BUDGET_FORCE` works everywhere, for testing.
 - Fails soft: no service key, no table or no answer means level "ok". The meter must never take the app down.
 - Calibrate: compare the Settings line with Vercel's Usage page now and then. If Vercel shows more, lower `CPU_BUDGET_MIN` (a Vercel environment variable; it takes effect on the next deploy).

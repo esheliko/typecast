@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
-import { cpuLevel, cpuTick } from "@/lib/cpu-budget";
+import { cpuLevel, cpuTick, onVercel } from "@/lib/cpu-budget";
 import { blocked, LEVEL_COOKIE, RATE_PER_MIN } from "@/lib/cpu-level";
 
 // /cal/<token>.ics is the calendar feed: it carries its own secret and the route checks it (a calendar app has no session cookie).
@@ -63,7 +63,7 @@ async function gate(req: NextRequest): Promise<NextResponse> {
     return NextResponse.rewrite(new URL("/retry.html", req.url), { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } });
   }
   const path = req.nextUrl.pathname;
-  if (path.startsWith("/api/") && tooMany(String(user?.sub ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "anon"))) {
+  if (path.startsWith("/api/") && onVercel() && tooMany(String(user?.sub ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "anon"))) {
     return NextResponse.json({ error: "Too many requests. Wait a minute." }, { status: 429, headers: { "Retry-After": "60" } });
   }
   const open = OPEN.some((p) => path === p || path.startsWith(p + "/"));

@@ -51,4 +51,4 @@ export const LEVEL_COOKIE = "tc_budget";
 export const levelFromCookie = (cookie: string | null | undefined): Level => parseLevel(new RegExp(`(?:^|;\\s*)${LEVEL_COOKIE}=([^;]*)`).exec(cookie ?? "")?.[1]);
 
 /** Per-user request ceiling per minute, per server instance: stops a runaway client loop long before it costs real CPU. */
-export const RATE_PER_MIN = 240;
+export const RATE_PER_MIN = 600;
