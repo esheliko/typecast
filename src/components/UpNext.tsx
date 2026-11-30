@@ -121,7 +121,7 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
               </TitleLink>
               {/* A continue card: the text line sits outside the popup link so it can hold a second link (never an anchor inside an anchor). Same one or two lines. */}
               {p.go && <span className="upnext-w">{ticked.has(p.key) ? "Marked watched ✓" : <>{p.why} <Link className="upnext-go" href={p.go}>{p.cta ?? "Continue"}</Link></>}</span>}
-              {p.go && p.next && !ticked.has(p.key) && <NextEpButton it={p} known={p.next} className="btn gold sm upnext-next" onDone={() => setTicked((t) => new Set(t).add(p.key))}>{`S${p.next.s} E${p.next.e} ✓`}</NextEpButton>}
+              {p.go && p.next && !ticked.has(p.key) && <NextEpButton it={p} known={p.next} className="btn gold sm upnext-next" onDone={() => setTicked((t) => new Set(t).add(p.key))} onFail={() => setTicked((t) => { const n = new Set(t); n.delete(p.key); return n; })}>{`S${p.next.s} E${p.next.e} ✓`}</NextEpButton>}
               {p.go && p.length && <span className="mono upnext-len">{p.length}</span>}
               {/* A film resume card: "52:00 of 1h 48m · Resume"; the button opens the Resume sheet (outside the popup link, like Continue). */}
               {p.resume && <span className="upnext-w">{p.why} · <ResumeButton it={p} stopped={p.resume.min} runtime={p.resume.of} className="rs-go">Resume</ResumeButton></span>}

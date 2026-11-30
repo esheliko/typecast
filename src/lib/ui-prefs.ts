@@ -13,7 +13,7 @@ export interface UiPrefs {
   /** Upcoming expanded. */
   upOpen: boolean;
 }
-export const UI_DEFAULTS: UiPrefs = { unClosed: true, unMine: false, unSrc: "both", unKind: "all", upOpen: false };
+export const UI_DEFAULTS: UiPrefs = { unClosed: false, unMine: false, unSrc: "both", unKind: "all", upOpen: false };
 
 export function parseUi(raw: string | undefined | null): UiPrefs {
   const out = { ...UI_DEFAULTS };

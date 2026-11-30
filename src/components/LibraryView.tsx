@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import LibraryList from "./LibraryList";
 import { useRef } from "react";
 import { useRetained } from "@/lib/useRetained";
@@ -8,6 +8,7 @@ import { SORTS, RATINGS, isRatingFilter, orderItems, type RatingFilter, type Sor
 import { KindSeg } from "./KindSeg";
 import { mixed, ofKind, type Kind } from "@/lib/kind";
 import { LIBRARY_TAB_ORDER, tabGroup } from "@/lib/status-order";
+import { orderWatching } from "@/lib/library-view";
 
 const TABS: [Status | "all", string][] = LIBRARY_TAB_ORDER.map((k) => [k, k === "all" ? "All" : STATUS_LABEL[k]]);
 
@@ -35,9 +36,13 @@ export default function LibraryView({ items, initial, initialSort = "watched", i
   // Memoised so the button's own (urgent) render never re-sorts or re-renders the list: that stall froze the flip animation.
   const shown = useMemo(() => {
     const sorted = orderItems(picked, sort, listFlip, rating); // stable, so ties keep newest-first
+    // The Watching tab, in its default order: a ready next episode first, then the most recently progressed, series with no place last.
+    if (filter === "watching" && (sort === "added" || sort === "watched") && !listFlip) return orderWatching(sorted);
     return filter === "watchlist" && (sort === "added" || sort === "watched") && !listFlip ? [...sorted].sort((a, b) => Number(!where.current.get(a.key)!.must) - Number(!where.current.get(b.key)!.must)) : sorted; // default order puts must-watch first
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked, filter, sort, listFlip, rating]);
+  // Chips, kind and sort answer at once; the (long) list re-renders behind them and can be interrupted by the next tap.
+  const listItems = useDeferredValue(shown);
   const setParam = (key: string, on: boolean) => {
     const u = new URL(window.location.href);
     if (on) u.searchParams.set(key, "1"); else u.searchParams.delete(key);
@@ -149,7 +154,7 @@ export default function LibraryView({ items, initial, initialSort = "watched", i
       </div>
       </div>
       {between}
-      <LibraryList items={shown} filter={filter} rating={rating} kind={kind} onAll={() => choose("all")} onAnyRating={() => chooseRating("any")} />
+      <LibraryList items={listItems} filter={filter} rating={rating} kind={kind} onAll={() => choose("all")} onAnyRating={() => chooseRating("any")} />
     </>
   );
 }

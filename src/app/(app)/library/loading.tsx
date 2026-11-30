@@ -20,7 +20,7 @@ export default function Loading() {
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i} className="row lib-row">
             <div className="row-link"><span className="sk-b thumb" /><span className="row-main" style={{ display: "grid", gap: 8 }}>{bar("55%", 16)}{bar("32%", 12)}</span></div>
-            {bar(130, 24)}{bar(80, 24)}{bar(100, 30)}
+            <div className="lib-meta">{bar(104, 22)}{bar(70, 22)}<span style={{ marginLeft: "auto" }}>{bar(106, 30, { borderRadius: 999 })}</span></div>
           </li>
         ))}
       </ul></div>

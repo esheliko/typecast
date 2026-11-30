@@ -724,7 +724,6 @@ button.aw-chip:hover { filter: brightness(1.08); }
 .lib-top .upnext-h[aria-expanded="true"] .upnext-k { color: var(--gold); }
 .lib-top .upnext-n { font-size: 12px; min-width: 18px; padding: 1px 5px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .lib-top .upnext-caret { margin-left: auto; font-size: 18px; }
-.lib-top > .upnext + .upnext .upnext-peek, .lib-top > .upnext:has(+ .upnext) .upnext-peek { display: none; }
 /* The OPEN pill reads as open at a glance, beyond the caret: a gold wash and border, a solid count, and a bar down its left edge. Its body carries the
    same gold: no seam under the headers, just a soft wash fading downward, so pill and section look like one object. */
 .lib-top .upnext-h { transition: box-shadow .19s cubic-bezier(.37, 0, .63, 1), background-color .19s cubic-bezier(.37, 0, .63, 1), border-color .19s cubic-bezier(.37, 0, .63, 1), border-radius .19s cubic-bezier(.37, 0, .63, 1); }
@@ -820,8 +819,10 @@ a.srow { color: inherit; text-decoration: none; }
 input, textarea { scroll-margin-top: calc(var(--top-h, 56px) + 12px); }
 .chips.lib-chips { margin-top: 0; }
 .chips.lib-chips .chip { padding: 5px 12px; font-size: 13px; }
-.chips.lib-chips .chip.lib-now { font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--gold-fill); }
-.chips.lib-chips .chip.lib-now[aria-pressed="true"] { box-shadow: none; }
+/* "Watching" (the live group) is marked by a small gold dot, not an outline: an outline read as "selected". */
+.chips.lib-chips .chip.lib-now { font-weight: 700; }
+.chips.lib-chips .chip.lib-now::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.chips.lib-chips .chip.lib-now[aria-pressed="true"]::before { background: currentColor; }
 .chips.lib-chips .chip.lib-past { box-shadow: inset 0 0 0 1px var(--line); }
 .chips.lib-chips .chip.lib-past[aria-pressed="true"] { box-shadow: none; }
 .chips.lib-chips .chip.lib-pair-start { margin-left: 6px; }
@@ -1722,7 +1723,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .ep-next::after { content: ""; position: absolute; inset: -8px -4px; }
 .ep-next:disabled { opacity: .6; cursor: default; }
 /* Long libraries: rows off screen are not laid out or painted until scrolled near. */
-@media (max-width: 560px) { .lib-row { contain-intrinsic-size: auto 176px; } }
 /* Empty states. */
 .lib-empty { margin-top: 20px; padding: 22px 16px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
 .lib-empty-t { margin: 0 auto 14px; max-width: 34ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
@@ -1761,3 +1761,45 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 /* The sort flip's hit area grows sideways only: growing up made it swallow taps on the filter chips above it. */
 .bz-bar .sort-flip::after { inset: 0 -6px; }
 .bz-bar .sort-flip { position: relative; }
+/* ==== ux2:lib2 ==== */
+/* Watch next + Upcoming bars: both closed = two full-width bars (each peeks at what is inside); one open = the open one hugs its label and the closed one takes the rest, so its peek shows. */
+.lib-top:has(> .upnext + .upnext):not(:has(.upnext-h[aria-expanded="true"])) { --cols: 1; }
+.lib-top:has(> .upnext + .upnext):not(:has(.upnext-h[aria-expanded="true"])) > .upnext:nth-child(2) > .upnext-bar { grid-row: 3; }
+.lib-top:has(> .upnext + .upnext):not(:has(.upnext-h[aria-expanded="true"])) > .upnext:nth-child(2) > .collapse { grid-row: 4; }
+.lib-top:has(> .upnext:nth-child(1) .upnext-h[aria-expanded="true"]):has(> .upnext + .upnext) { grid-template-columns: auto minmax(0, 1fr); }
+.lib-top:has(> .upnext:nth-child(2) .upnext-h[aria-expanded="true"]):has(> .upnext + .upnext) { grid-template-columns: minmax(0, 1fr) auto; }
+.lib-top .upnext-h[aria-expanded="true"] .upnext-peek { display: none; }
+.lib-top .upnext-peek { font-size: 13px; }
+/* Library rows: two lines. Line 1 is the poster, title and year/type (+ badges), line 2 is ONE meta line: stars, place, status text, quick marks.
+   Glimpse and Related sit in the top-right corner OUTSIDE the title link (the link stops short of them), so a tap never lands on the wrong one. */
+li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 16px; position: relative; }
+.lib-row .row-link { flex: 0 0 calc(100% - 68px); max-width: calc(100% - 68px); padding-right: 0; gap: 10px; min-width: 0; }
+.lib-row .thumb { width: 36px; height: 52px; }
+.lib-row .row-main { display: grid; gap: 2px; align-content: center; }
+.lib-row .row-title { display: block; font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-row .row-line { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.lib-row .row-sub { display: block; flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
+.lib-row .row-line .pill { flex: none; margin: 0; padding: 0 7px; line-height: 1.5; }
+.lib-meta { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.lib-meta .pill { flex: none; max-width: 100%; }
+.lib-meta .pill-flip { min-height: 26px; position: relative; }
+.lib-meta .pill-flip::after { content: ""; position: absolute; inset: -9px -4px; }
+.lib-when { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--good); }
+.lib-meta .star-rating { flex: none; }
+.lib-meta .star-rating button { min-width: 20px; width: 20px; height: 28px; padding: 0; font-size: 17px; }
+.lib-meta .star-rating button::after { inset: -8px 0; }
+.lib-meta .qm.inline { flex: none; margin-left: auto; gap: 6px; }
+.lib-row .qm.inline .qm-b { width: 30px; height: 30px; }
+.lib-row .qm.inline .qm-b svg { width: 16px; height: 16px; }
+.lib-row .qm.inline .qm-b::after { inset: -7px -3px; }
+.lib-meta .ep-chip { position: relative; min-height: 26px; display: inline-flex; align-items: center; }
+.lib-meta .ep-chip::after { content: ""; position: absolute; inset: -9px -3px; }
+.lib-meta .ep-next { min-height: 26px; padding: 0 10px; }
+.lib-meta .ep-next::after { inset: -9px -3px; }
+.lib-row .gl-b, .lib-row .rel-b { position: absolute; top: 8px; width: 36px; min-width: 36px; height: 36px; padding: 0; justify-content: center; }
+.lib-row .rel-b { right: 8px; }
+.lib-row .gl-b { right: 44px; }
+.lib-row .gl-b::after, .lib-row .rel-b::after { inset: -4px -1px; }
+.lib-row .rs-act-row { flex: 1 1 100%; }
+/* Long libraries: off-screen rows are skipped by layout and paint until scrolled near. */
+/* ==== /ux2:lib2 ==== */

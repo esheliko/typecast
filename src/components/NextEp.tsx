@@ -21,36 +21,53 @@ async function nextAfter(id: number, from: Ep): Promise<{ ep: Ep } | { why: "una
 }
 
 /**
- * One tap: "I watched the next episode" (docs/features/place-card.md). ONE `setProgress` write, no revalidation; `LibProvider` shows it at once.
- * `known` is the next episode when the caller already has it (a Watch next card); otherwise it is looked up on tap, so a list of rows costs nothing until used.
- * The button says what it is doing the moment it is tapped, and the toast has an Undo that restores the place.
+ * One tap: "I watched the next episode" (docs/features/place-card.md). ONE `setProgress` write, no revalidation.
+ * Optimistic: the place and the toast (with Undo) change the moment the episode is known, then the write runs; a failed write puts the old place back with an error toast.
+ * `known` is the next episode when the caller already has it (a Watch next card); otherwise it is looked up (a read, started on touch/hover/focus so it is usually
+ * done by the time of the tap), so a list of rows costs nothing until used. The label says which episode it logs when children are not given.
  */
-export function NextEpButton({ it, known, className = "ep-next", onDone, children = "Next ✓" }: { it: Item & { progress?: Ep | null }; known?: Ep | null; className?: string; onDone?: (ep: Ep) => void; children?: React.ReactNode }) {
+export function NextEpButton({ it, known, className = "ep-next", onDone, onFail, children }: { it: Item & { progress?: Ep | null }; known?: Ep | null; className?: string; onDone?: (ep: Ep) => void; onFail?: () => void; children?: React.ReactNode }) {
   const lib = useLib();
   const [busy, setBusy] = useState(false);
   const live = useRef(false);
+  const look = useRef<{ from: string; p: Promise<Awaited<ReturnType<typeof nextAfter>>> } | null>(null);
+  const placeOf = (): Ep | null => { const m = lib.get(it.key); return (m?.progress === undefined ? it.progress : m.progress) ?? null; };
+  const lookup = () => {
+    const before = placeOf();
+    const from = before ? `${before.s}-${before.e}` : "0";
+    if (look.current?.from !== from) look.current = { from, p: nextAfter(it.id, before ?? { s: 1, e: 0 }) };
+    return look.current.p;
+  };
+  const warm = () => { if (!known && !busy) lookup().catch(() => { look.current = null; }); };
   const run = async () => {
     if (live.current) return;
     live.current = true; setBusy(true);
-    const m = lib.get(it.key);
-    const before: Ep | null = (m?.progress === undefined ? it.progress : m.progress) ?? null;
+    const before = placeOf();
+    let placed = false;
     try {
       let ep: Ep | null = known ?? null;
       if (!ep) {
-        const r = await nextAfter(it.id, before ?? { s: 1, e: 0 });
+        const r = await lookup();
         if ("why" in r) { lib.notify(r.why === "unaired" ? "The next episode hasn’t aired yet." : "That was the last episode."); return; }
         ep = r.ep;
       }
       if (before && !isAhead(ep, before)) return;
-      await setProgress("tv", it.id, ep.s, ep.e);
-      lib.touch(); lib.setPlace(it.key, ep);
       const to = ep;
+      // Show it at once: the place, the toast and its Undo. The write follows.
+      lib.setPlace(it.key, to); placed = true;
       lib.notify(`S${to.s} E${to.e} marked watched`, () => {
-        (before ? setProgress("tv", it.id, before.s, before.e) : clearProgress("tv", it.id)).then(() => { lib.touch(); lib.setPlace(it.key, before); }).catch(() => {});
+        lib.setPlace(it.key, before);
+        (before ? setProgress("tv", it.id, before.s, before.e) : clearProgress("tv", it.id)).then(() => lib.touch()).catch(() => { lib.setPlace(it.key, to); lib.notify("Couldn’t undo that. Try again."); });
       });
       onDone?.(to);
-    } catch { lib.notify("Couldn’t save that. Try again."); }
+      await setProgress("tv", it.id, to.s, to.e);
+      lib.touch();
+    } catch {
+      look.current = null;
+      if (placed) { lib.setPlace(it.key, before); onFail?.(); }
+      lib.notify("Couldn’t save that. Try again.");
+    }
     finally { live.current = false; setBusy(false); }
   };
-  return <button type="button" className={className} disabled={busy} aria-busy={busy} onClick={run} aria-label={`Mark the next episode of ${it.title} watched`}>{busy ? "…" : children}</button>;
+  return <button type="button" className={className} disabled={busy} aria-busy={busy} onClick={run} onPointerDown={warm} onFocus={warm} onMouseEnter={warm} aria-label={`Mark the next episode of ${it.title} watched`}>{children ?? "Next ✓"}</button>;
 }
