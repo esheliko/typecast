@@ -399,14 +399,15 @@ test.describe("behaviour (signed in)", () => {
 
     await page.getByLabel("Sort library").selectOption("title");
     await expect(page).toHaveURL(/s=title/);
-    const titles = (await rowTitles(page).allInnerTexts()).map((t) => t.trim());
+    // textContent, not innerText: rows below the fold skip rendering (content-visibility: auto), and innerText of a skipped row is "".
+    const titles = (await rowTitles(page).allTextContents()).map((t) => t.trim());
     expect(titles.length).toBeGreaterThanOrEqual(SEED.length);
     const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
     expect(titles).toEqual([...titles].sort(cmp));
     // The default order is "recently watched", which is not alphabetical for the seeded set.
     await page.getByLabel("Sort library").selectOption("watched");
     await expect(page).not.toHaveURL(/s=/);
-    expect((await rowTitles(page).allInnerTexts()).map((t) => t.trim())).not.toEqual(titles);
+    expect((await rowTitles(page).allTextContents()).map((t) => t.trim())).not.toEqual(titles);
   });
 
   test("Settings: country and a service survive a reload", async ({ page }) => {
@@ -597,9 +598,9 @@ test.describe("behaviour (signed in)", () => {
   });
 
   // Search > Who's that?: starts with no title chosen (an actor plus a part or title finds their credits); picking the Watching series (Breaking Bad, saved place S2 E3) starts at the episode after it and finds a cast member by name. It is the third tab next to Browse and Connections (?view=who).
-  test("search: On screen starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
+  test("search: Who’s that? starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
     await page.goto("/?view=who");
-    await expect(page.getByRole("tab", { name: "Who's that?" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.getByRole("tab", { name: "Who\u2019s that?" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: /^Where you are/ })).toHaveCount(0);
     // The name box waits for a title; with no title, the actor-and-part search is one tap away.
     await page.getByRole("button", { name: "Don\u2019t know the title? Search by actor and part" }).click();
