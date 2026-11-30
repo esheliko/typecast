@@ -141,12 +141,12 @@ export function WatchingLink() {
 function WatchBar({ w }: { w: Watch }) {
   const now = useNow();
   return (
-    <div className="wbar" role="region" aria-label="Watching now">
+    <div className="wbar" role="region" aria-label="On screen">
       <Link className="wbar-in" href="/watching">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {w.poster ? <img src={img(w.poster, "w92")} alt="" /> : <span className="wbar-ph" />}
         <span className="wbar-t">
-          <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Watching now</span>
+          <span className="wbar-k"><span className="live-dot" aria-hidden="true" />On screen</span>
           <b>{w.title}</b>
           <span className="small muted">{whereLabel(w, now)}</span>
         </span>
@@ -164,7 +164,7 @@ export function WatchButton({ it, runtime, progress, seasons }: { it: Item; runt
   return (
     <div className="wbtn-row">
       {mine ? (
-        <Link className="btn gold" href="/watching"><span className="live-dot" aria-hidden="true" />Watching now</Link>
+        <Link className="btn gold" href="/watching"><span className="live-dot" aria-hidden="true" />On screen now</Link>
       ) : (
         <button type="button" className="btn" onClick={() => c.start(it, runtime, continuePlace(progress, seasons))}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>

@@ -93,7 +93,7 @@ test.describe("behaviour (signed in)", () => {
       expect(await progress(chernobyl.tmdb_id), "scratch title must start unsaved").toBeNull();
       // Looking is free: /watching?k=... and the pickers write nothing.
       await page.goto(`/watching?k=tv-${chernobyl.tmdb_id}&s=1&e=2`);
-      await expect(page.getByRole("main", { name: /Watching now: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /On screen: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(1500);
       expect(await progress(chernobyl.tmdb_id)).toBeNull();
       // Not in the library: start adds it as Watching at S1 E1 and says so.
@@ -121,7 +121,7 @@ test.describe("behaviour (signed in)", () => {
       // Breaking Bad is Watching in the library with progress S2 E3 (watched up to there): /watching?k= opens at the NEXT episode, S2 E4, with no cookie,
       // and Next marks S2 E4 as watched (progress S2 E4).
       await page.goto(`/watching?k=tv-${bb.tmdb_id}`);
-      const main = page.getByRole("main", { name: /Watching now: Breaking Bad/ });
+      const main = page.getByRole("main", { name: /On screen: Breaking Bad/ });
       await expect(main.getByRole("button", { name: /^Where you are: S\d · E4/ })).toBeVisible({ timeout: 30_000 });
       const next = main.getByRole("button", { name: /^Next episode/ });
       await expect(next).toBeEnabled({ timeout: 30_000 });
@@ -167,7 +167,7 @@ test.describe("behaviour (signed in)", () => {
         progress_season: 1, progress_episode: 2 }, { onConflict: "user_id,tmdb_type,tmdb_id" });
       expect(error?.message).toBeUndefined();
       await page.goto(`/watching?k=tv-${show.tmdb_id}&s=1&e=2`);
-      await expect(page.getByRole("main", { name: /Watching now: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /On screen: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
       await expect(chev).toBeVisible({ timeout: 15_000 });
       const header = page.locator(".wx-top");
       const h = (await header.boundingBox())!.height;
@@ -190,14 +190,14 @@ test.describe("behaviour (signed in)", () => {
       await chev.click();
       await menu.getByRole("link", { name: /Breaking Bad/ }).click();
       await page.waitForURL(/\/watching\?k=tv-1396&s=2&e=4/, { timeout: 30_000 });
-      await expect(page.getByRole("main", { name: /Watching now: Breaking Bad/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /On screen: Breaking Bad/ })).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(1500);
       expect(await row(show.tmdb_id)).toMatchObject({ status: "watching", progress_season: 1, progress_episode: 2 });
       expect(await row(bb.tmdb_id)).toMatchObject({ status: "watching", progress_season: 2, progress_episode: 3 });
       // No other Watching title: no chevron at all.
       await sb.from("library_items").update({ status: "watchlist" }).eq("user_id", userId).eq("tmdb_type", "tv").eq("tmdb_id", bb.tmdb_id);
       await page.goto(`/watching?k=tv-${show.tmdb_id}&s=1&e=2`);
-      await expect(page.getByRole("main", { name: /Watching now: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /On screen: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
       await expect(chev).toHaveCount(0);
     } finally {
       await deleteRows(sb, userId, [show]);
@@ -216,7 +216,7 @@ test.describe("behaviour (signed in)", () => {
         progress_season: 1, progress_episode: 2 }, { onConflict: "user_id,tmdb_type,tmdb_id" });
       expect(error?.message).toBeUndefined();
       await page.goto(`/watching?k=tv-${show.tmdb_id}`);
-      const main = page.getByRole("main", { name: /Watching now: Band of Brothers/ });
+      const main = page.getByRole("main", { name: /On screen: Band of Brothers/ });
       await expect(main.getByRole("button", { name: /^Where you are: S\d · E3/ })).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(1500);
       expect(await row(), "opening the page writes nothing").toMatchObject({ progress_season: 1, progress_episode: 2 });

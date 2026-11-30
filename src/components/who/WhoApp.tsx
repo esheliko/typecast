@@ -343,11 +343,11 @@ export function WhoApp({ brief, initialPos, today, others = [], savedProgress = 
   };
   return (
     <WhoProvider value={ctx}>
-      <div className="wx" ref={rootRef} role="main" aria-label={`Watching now: ${brief.title}`}>
+      <div className="wx" ref={rootRef} role="main" aria-label={`On screen: ${brief.title}`}>
         <header className="wx-top" ref={topRef}>
           <ZoomBtn path={brief.poster} name={brief.title} className="wx-posterb"><Photo path={brief.poster} name={brief.title} w="w92" className="wx-poster" eager /></ZoomBtn>
           <div className="wx-ttl">
-            <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Watching now</span>
+            <span className="wbar-k"><span className="live-dot" aria-hidden="true" />On screen</span>
             <div className="wx-trl">
               <TitleLink k={brief.key} it={{ title: brief.title, year: brief.year, poster: brief.poster }} className="wx-title wx-titlelink" tabIndex={-1} aria-hidden="true">{brief.title}</TitleLink>
               <TitleSwitcher cards={others} title={brief.title} />
