@@ -1673,16 +1673,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 /* Title popup: one row of three equal marks, then a quiet "partly watched" and the watch-now button. */
 .mc-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .chip.sc.mc-q { justify-content: center; min-height: 44px; padding: 8px 6px; }
-.mc-partly { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0 4px; font-size: var(--fs-sm, 13px); color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.mc-partly { grid-column: 1 / -1; justify-self: start; min-height: 36px; padding: 0 4px; font-size: var(--fs-sm, 13px); color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
 .mc-partly:hover { color: var(--ink); }
 .mc-line { align-items: flex-start; }
 .wbtn-row .btn { min-height: 44px; }
 .sh-where { font-size: var(--fs-xs, 12px); }
 .rel-b.rel-t, .gl-b.gl-t { width: auto; min-width: 44px; height: 44px; padding: 0 10px; gap: 6px; font: 600 var(--fs-xs, 12px)/1 var(--body); letter-spacing: .02em; vertical-align: middle; }
 .rel-w, .gl-b.gl-t span { font-size: var(--fs-xs, 12px); }
-.jump-nav { display: flex; gap: 8px; margin: 0 0 12px; }
-.jump-nav button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--chip); font-weight: 600; font-size: var(--fs-sm, 13px); }
-.jump-nav button:hover { background: var(--line); }
+/* ux2:title2 replaces the jump chips by quiet inline text links (hit area from ::after, never a taller row). */
+.jump-nav { display: flex; align-items: center; gap: 18px; margin: 0 0 6px; font-size: var(--fs-xs, 12px); }
+.jump-nav button { position: relative; padding: 0; min-height: 0; border-radius: 0; background: none; font-weight: 600; font-size: var(--fs-xs, 12px); color: var(--muted); }
+.jump-nav button::after { content: ""; position: absolute; inset: -12px -7px; }
+.jump-nav button:hover { color: var(--gold); background: none; }
 #episodes { scroll-margin-top: calc(var(--bar-h, 72px) + 8px); }
 .cast-main { scroll-margin-top: calc(var(--bar-h, 72px) + 8px); }
 li.credit-more { list-style: none; display: flex; justify-content: center; padding: 10px 0 4px; }
@@ -1803,3 +1805,43 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .lib-row .rs-act-row { flex: 1 1 100%; }
 /* Long libraries: off-screen rows are skipped by layout and paint until scrolled near. */
 /* ==== /ux2:lib2 ==== */
+
+/* ==== ux2:title2 ==== */
+/* Overview: two lines exactly (22px x 2 = 44px, so the hit area is the clamp and no sliver of a third line shows). */
+.sh-ov summary { min-height: 0; line-height: 22px; max-height: 44px; }
+/* Where to watch: one line. Logos shrink instead of wrapping; the "no data" case is a short line that opens. */
+.sh-where { flex-wrap: nowrap; gap: 8px; white-space: nowrap; min-width: 0; }
+.sh-where > * { flex: none; }
+.sh-where b { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
+.sh-where .sh-logos { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.sh-where .sh-logos > * { flex: none; }
+.sh-where .sh-cc { margin-top: 0; }
+.sh-where-d { display: block; }
+.sh-where-d > summary { position: relative; display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; min-height: 24px; }
+.sh-where-d > summary::-webkit-details-marker { display: none; }
+.sh-where-d > summary::after { content: ""; position: absolute; inset: -10px 0; }
+.sh-where-d .sh-more { color: var(--muted); font-size: var(--fs-xs, 12px); text-decoration: underline; text-underline-offset: 2px; }
+.sh-where-d[open] .sh-more { display: none; }
+.sh-where-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; white-space: normal; }
+@media (max-width: 380px) { .sh-where .sh-x { display: none; } }
+/* People you know in the cast. */
+.cast-know { margin: -4px 0 8px; font-size: var(--fs-sm, 13px); color: var(--gold-text, var(--gold)); font-weight: 600; }
+/* Customize sits in the flow, right-aligned, so it never lands on the card edge below it. */
+.dorder { height: auto; margin: 10px 0 -2px; display: flex; justify-content: flex-end; flex-wrap: wrap; }
+.dorder > .chip { position: relative; right: auto; top: auto; min-height: 28px; padding: 0 12px; font-size: var(--fs-xs, 12px); }
+.dorder > .chip::after { content: ""; position: absolute; inset: -8px -4px; }
+.dorder:has(.dorder-panel) { margin: 10px 0; padding-top: 0; }
+.dorder > .dorder-panel { flex: 1 0 100%; margin-top: 8px; }
+/* Notes: a quiet entry right under the status card. */
+.note-add { display: block; margin: -4px 0 10px; padding: 0 2px; min-height: 36px; position: relative; font-size: var(--fs-sm, 13px); color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.note-add::after { content: ""; position: absolute; inset: -4px -6px; }
+.note-add:hover { color: var(--ink); }
+.note-top { margin: -2px 0 12px; }
+.note-top textarea { min-height: 72px; }
+/* A Watching film's stopped time and Resume, inside the status card. */
+.rs-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.rs-line-t { font: 600 var(--fs-sm, 13px) var(--mono, ui-monospace, monospace); color: var(--muted); }
+/* Film clock: the time is tappable to type the minutes. */
+.ask-step button.wx-time { width: auto; min-width: 0; padding: 0 8px; font-weight: 600; white-space: nowrap; }
+.ask-step.paused button.wx-time { color: var(--muted); }
+.ask-step .wx-min { width: 64px; height: 30px; padding: 0 6px; text-align: center; font: 600 13px var(--body); border-radius: 999px; }

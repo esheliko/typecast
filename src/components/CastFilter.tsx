@@ -26,8 +26,11 @@ export default function CastFilter({ children, total }: { children: React.ReactN
   );
 }
 
-/** The rows after the first few, inside the cast `<ul>`. Mounted only when opened or when the filter box has text. */
-export function MoreRows({ count, children }: { count: number; children: React.ReactNode }) {
+/**
+ * The rows after the first few, inside the cast `<ul>`. Mounted only when opened or when the filter box has text.
+ * `search`: rows that exist only to be found by the filter box (a series' long guest tail): no button, they mount only while something is typed.
+ */
+export function MoreRows({ count, search, children }: { count?: number; search?: boolean; children: React.ReactNode }) {
   const { q, poke } = useContext(Query);
   const [open, setOpen] = useState(false);
   const show = open || q !== "";
@@ -35,9 +38,9 @@ export function MoreRows({ count, children }: { count: number; children: React.R
   return (
     <>
       {show && children}
-      {!open && (
+      {!search && !open && (
         <li className="credit-more">
-          <button type="button" className="btn sm" onClick={() => setOpen(true)} aria-label={`Show all ${count} cast members`}>Show all {count}</button>
+          <button type="button" className="btn sm" onClick={() => setOpen(true)} aria-label={`Show ${count} more cast members`}>Show {count} more</button>
         </li>
       )}
     </>

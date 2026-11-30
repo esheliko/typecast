@@ -84,6 +84,12 @@ export const setPaused = (w: Watch, pause: boolean, now = Date.now()): Watch => 
 /** Moves how far in you are by `min` minutes (negative = less), never into the future and never below zero. */
 export const shiftWatch = (w: Watch, min: number, now = Date.now()): Watch => ({ ...w, started: Math.min(w.paused ?? now, w.started - min * 60000) });
 
+/** Sets how far in you are to `min` minutes (typed by hand): whole minutes, never below zero, never past the runtime when it is known. */
+export const setWatchMin = (w: Watch, min: number, now = Date.now()): Watch => {
+  const m = Math.max(0, Math.min(Math.floor(min), w.runtime && w.runtime > 0 ? w.runtime : Infinity));
+  return { ...w, started: (w.paused ?? now) - m * 60000 };
+};
+
 /** "S2 E5", "42 min in", "42 of 120 min". */
 export function whereLabel(w: Watch, now = Date.now()): string {
   const m = elapsedMin(w, now);

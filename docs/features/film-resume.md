@@ -19,3 +19,7 @@ A film you are in the middle of remembers where you stopped, so you can pick it 
 ## Summary rule (moved from CLAUDE.md)
 
 - Film resume: a Watching film remembers its stopped time (`library_items.stopped_min`/`stopped_of`, migration 0010; `Mark.stopped`). The film clock saves it with ONE debounced write; the Library row, the Resume sheet and a Watch next `resume` card show it. Opening the sheet writes nothing. Details: `docs/features/film-resume.md` (read before changing this feature).
+
+## Title popup (pass 2)
+- A Watching film with a stopped time shows "45:00 of 1h 49m" and a gold Resume button inside the status card (`FilmResumeLine` in `components/ResumeSheet.tsx`, reuses `ResumeButton`); nothing is written by showing it.
+- The film clock's time is a button: tap it and type the minutes you are in (number box, Enter or leaving it applies, Escape cancels), in addition to -5 / +5. Pure `setWatchMin` (`lib/watching.ts`, unit tested) clamps to 0..runtime and keeps a paused clock paused; it is a "watching" signal like -5/+5.

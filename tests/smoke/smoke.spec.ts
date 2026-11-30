@@ -229,6 +229,10 @@ test.describe("signed in", () => {
     const note = `smoke note ${Date.now()}`;
     await visit(page, "/title/movie/550?full=1", bad);
     const box = page.getByLabel("Notes");
+    // A Watched or Partly watched title keeps its note behind a quiet "Add a note" entry under the status card; other titles show the box at the bottom.
+    const add = page.getByRole("button", { name: "Add a note" });
+    await expect(add.or(box).first()).toBeVisible({ timeout: 20_000 });
+    if (await add.isVisible()) await add.click();
     await expect(box).toBeEnabled({ timeout: 20_000 });
     await box.fill(note);
     // Leave well inside the 700 ms debounce: the pending save must be flushed, not dropped.
