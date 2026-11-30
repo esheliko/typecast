@@ -1639,7 +1639,7 @@ main:focus { outline: none; }
 .back, .chip, .btn.sm, .seg button, .upnext-kind .seg button, .upnext-src button, .kind-seg button { min-height: 36px; }
 .wlink { min-height: 40px; }
 .wlink::after { inset: -2px; }
-.chip { display: inline-flex; align-items: center; }
+.chip { display: inline-flex; align-items: center; column-gap: .35em; } /* flex drops the space between a label and its count */
 .btn.sm { align-items: center; }
 .star-rating button { min-width: 40px; padding: 10px 2px; }
 .imdb-link { min-height: 28px; display: inline-flex; align-items: center; }
@@ -1649,7 +1649,7 @@ main:focus { outline: none; }
 .sh-where a, .small > a { position: relative; }
 .sh-where a::after, .small > a::after { content: ""; position: absolute; inset: -14px 0; }
 .cw > summary, .fold > summary, summary.credit-main, .aw-more > summary, .sh-ov summary { min-height: 44px; }
-.aw-more > summary { display: flex; align-items: center; }
+.aw-more > summary { display: flex; align-items: center; column-gap: .3em; }
 a.credit-main { min-height: 44px; }
 .upnext-h, .lib-top .upnext-h { min-height: 44px; }
 
