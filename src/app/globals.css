@@ -1722,7 +1722,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .ep-next::after { content: ""; position: absolute; inset: -8px -4px; }
 .ep-next:disabled { opacity: .6; cursor: default; }
 /* Long libraries: rows off screen are not laid out or painted until scrolled near. */
-.lib-row { content-visibility: auto; contain-intrinsic-size: auto 82px; }
 @media (max-width: 560px) { .lib-row { contain-intrinsic-size: auto 176px; } }
 /* Empty states. */
 .lib-empty { margin-top: 20px; padding: 22px 16px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
@@ -1759,3 +1758,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .sh-where + .sh-where, .sh-where .sh-cc { margin-top: 2px; }
 .mc-partly { min-height: 36px; position: relative; }
 .mc-partly::after { content: ""; position: absolute; inset: -4px 0; }
+/* The sort flip's hit area grows sideways only: growing up made it swallow taps on the filter chips above it. */
+.bz-bar .sort-flip::after { inset: 0 -6px; }
+.bz-bar .sort-flip { position: relative; }

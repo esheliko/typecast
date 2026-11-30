@@ -16,7 +16,7 @@ const CAP = 200;
 /** Series timed episode by episode: the most recent of the sample. */
 const SERIES_CAP = 60;
 /** Below this many watched titles the charts would be mostly empty bars: a friendly card stands in for them. */
-const FEW = 5;
+const FEW = 3;
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const date = (ms: number) => new Date(ms).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

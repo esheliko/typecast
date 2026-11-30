@@ -94,7 +94,7 @@ test.describe("signed in", () => {
     const bad = watch(page);
     await visit(page, "/library", bad);
     await expect(page.getByText("The Matrix", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Breaking Bad").first()).toBeVisible();
+    await expect(page.locator(".lib-row .row-title", { hasText: "Breaking Bad" }).first()).toBeVisible();
     // Watch next: the seeded series in progress (just touched) leads the strip.
     const upnext = page.getByRole("region", { name: "Watch next" });
     await expect(upnext).toBeVisible();
@@ -303,15 +303,12 @@ test.describe("signed in", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("person popup (hard load restores it over Browse)", async ({ page }) => {
+  test("person deep link (cold hard load, no page behind it) opens the full page, not a popup over nothing", async ({ page }) => {
     const bad = watch(page);
     await visit(page, "/person/6384", bad);
-    const dlg = page.getByRole("dialog", { name: "Person details" });
-    await expect(dlg.getByRole("heading", { name: /Keanu Reeves/ })).toBeVisible({ timeout: 20_000 });
-    await healthy(page, bad);
-    await dlg.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("heading", { name: /Keanu Reeves/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page).not.toHaveURL(/\/person\//);
+    await healthy(page, bad);
   });
 
   test("person popup from a title popup: Back returns to the title, Close returns to Browse", async ({ page }) => {

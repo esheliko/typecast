@@ -9,11 +9,17 @@ import { configured, deleteRows, rowOf, smokeClient, SCRATCH, SEED } from "./see
 /** The title card shows the current mark; the options (Status group) open on tap and close after a pick. Opens them if needed. */
 async function statusMenu(page: Page) {
   const group = page.getByRole("group", { name: "Status" });
-  if (!(await group.isVisible())) await page.locator(".mc-cur, .mc-more").click();
+  if (!(await group.isVisible())) await page.locator(".mc-quick, .mc-cur, .mc-more").first().click();
   await expect(group).toBeVisible({ timeout: 10_000 });
   return group;
 }
 async function pick(page: Page, name: string) {
+  // An unsaved title shows one row of quick marks (To watch / Watching / Watched, "Or: partly watched"); a saved one shows the status menu.
+  const quick = page.getByRole("group", { name: "Add to my library" });
+  if (await quick.isVisible()) {
+    const b = quick.getByRole("button", { name: name === "Partly watched" ? "Or: partly watched" : name, exact: true });
+    if (await b.count()) { await b.click(); return; }
+  }
   await (await statusMenu(page)).getByRole("button", { name, exact: true }).click();
 }
 
@@ -35,7 +41,7 @@ test.describe("behaviour (signed in)", () => {
     try {
       expect(await status(), "scratch title must start unsaved").toBeNull();
       await page.goto(`/title/movie/${inception.tmdb_id}`);
-      const card = page.locator(".mc-cur, .mc-more");
+      const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       await pick(page, "Watched");
       await expect.poll(async () => (await status())?.status, { timeout: 15_000 }).toBe("watched");
@@ -347,7 +353,7 @@ test.describe("behaviour (signed in)", () => {
       expect(await rowOf(sb, userId, target.type, target.id), "poster title must start unsaved").toBeNull();
       made = target;
       await link.click();
-      const card = page.locator(".mc-cur, .mc-more");
+      const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       await pick(page, "To watch");
       await expect(card).toContainText("To watch");
@@ -544,7 +550,7 @@ test.describe("behaviour (signed in)", () => {
         await expect(badge).toHaveText(/New (episode|season)/);
       }
       await page.goto(`/title/tv/${show.tmdb_id}`);
-      const card = page.locator(".mc-cur, .mc-more");
+      const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       if (hasFlag) await expect(page.getByTestId("new-ep").first()).toContainText(/aired/);
       await pick(page, "Watched");
@@ -591,10 +597,12 @@ test.describe("behaviour (signed in)", () => {
   });
 
   // Search > Who's that?: starts with no title chosen (an actor plus a part or title finds their credits); picking the Watching series (Breaking Bad, saved place S2 E3) starts at the episode after it and finds a cast member by name. It is the third tab next to Browse and Connections (?view=who).
-  test("search: Who's that? starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
+  test("search: On screen starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
     await page.goto("/?view=who");
-    await expect(page.getByRole("tab", { name: "Who\u2019s that?" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.getByRole("tab", { name: "On screen" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: /^Where you are/ })).toHaveCount(0);
+    // The name box waits for a title; with no title, the actor-and-part search is one tap away.
+    await page.getByRole("button", { name: "Don\u2019t know the title? Search by actor and part" }).click();
     const box = page.getByRole("searchbox", { name: "A name or role you remember" });
     await box.fill("kate winslet spotless mind");
     await expect(page.getByRole("list", { name: "Matching roles" }).getByRole("link", { name: /Eternal Sunshine/ }).first()).toBeVisible({ timeout: 30_000 });
