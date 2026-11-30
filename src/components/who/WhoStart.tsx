@@ -12,7 +12,10 @@ export function WhoStart({ pickUp = [] }: { pickUp?: ResumeCard[] }) {
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [err, setErr] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { input.current?.focus(); }, []);
+  // No autofocus on a touch screen (the keyboard would cover most of the page on arrival), nor when there are titles to pick up from.
+  useEffect(() => {
+    try { if (!pickUp.length && !window.matchMedia("(pointer: coarse)").matches) input.current?.focus(); } catch { /* no matchMedia: leave it */ }
+  }, [pickUp.length]);
   useEffect(() => {
     const t = q.trim();
     if (t.length < 2) { setHits(null); return; }
@@ -28,6 +31,7 @@ export function WhoStart({ pickUp = [] }: { pickUp?: ResumeCard[] }) {
       <div className="wx-startbox">
         <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Watching now</span>
         <h1 className="wx-startt">What are you watching?</h1>
+        <p className="muted wx-starts">Pick it and see who is on screen and where you know them from, only up to the episode you are on, so nothing is spoiled.</p>
         {pickUp.length > 0 && (
           <section className="wx-resume" aria-label="Pick up where you left off">
             <h2 className="wx-resumet">Pick up where you left off</h2>
@@ -56,7 +60,8 @@ export function WhoStart({ pickUp = [] }: { pickUp?: ResumeCard[] }) {
             </li>
           ))}
         </ul>
-        <Link className="small" href="/">Back to Typecast</Link>
+        {!pickUp.length && !titles.length && !hits && <p className="small muted wx-starts">Series you mark Watching show up here for one tap next time.</p>}
+        <Link className="small wx-back" href="/">Back to Typecast</Link>
       </div>
     </div>
   );

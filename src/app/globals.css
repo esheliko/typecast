@@ -1620,3 +1620,56 @@ main:focus { outline: none; }
 .ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; margin-left: -18px; width: 36px; height: 36px; z-index: 60; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .3); pointer-events: none; }
 .ptr .spin { margin: 0; }
 .ptr-arrow { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform-origin: 60% 60%; transition: transform .15s; margin-top: -3px; rotate: 45deg; }
+
+/* ==== ux:library ==== */
+/* Watch next: one slim, 44px-tall bar by default (peek of the first titles); the poster strip is smaller and its text stays at 12px or more. */
+.lib-top .upnext-h { min-height: 44px; }
+.upnext-peek { flex: 1 1 0; min-width: 0; margin-left: 2px; }
+.upnext-poster { width: 100px; height: 150px; }
+.upnext-card { width: 100px; }
+.upnext-w { font-size: 12px; }
+.upnext-len, .upnext-badge, .upnext-svc { font-size: 12px; }
+.upnext-badge { line-height: 1.4; }
+.upnext-next { margin-top: 6px; min-height: 36px; justify-content: center; position: relative; padding: 4px 12px; font-size: 13px; }
+.upnext-next::after { content: ""; position: absolute; inset: -4px; }
+.upnext-go { display: inline-block; padding: 6px 0; }
+@media (min-width: 720px) {
+  .upnext-poster { width: 150px; height: 225px; }
+  .upnext-card { width: 150px; }
+  .upnext-t { font-size: 14px; }
+  .upnext-strip { gap: 14px; }
+}
+/* One-tap "Next ✓" on a Watching series row: compact to look at, 44px to hit. */
+.ep-next { position: relative; flex: none; min-height: 30px; padding: 0 11px; border-radius: 999px; background: var(--gold-fill); color: var(--on-gold); font: 700 13px/1 var(--sans, system-ui); white-space: nowrap; }
+.ep-next::after { content: ""; position: absolute; inset: -8px -4px; }
+.ep-next:disabled { opacity: .6; cursor: default; }
+/* Long libraries: rows off screen are not laid out or painted until scrolled near. */
+.lib-row { content-visibility: auto; contain-intrinsic-size: auto 82px; }
+@media (max-width: 560px) { .lib-row { contain-intrinsic-size: auto 176px; } }
+/* Empty states. */
+.lib-empty { margin-top: 20px; padding: 22px 16px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
+.lib-empty-t { margin: 0 auto 14px; max-width: 34ch; font-size: 15px; line-height: 1.45; color: var(--ink); }
+.lib-empty-a { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.lib-empty-a .btn, .lib-hero-a .btn { min-height: 44px; justify-content: center; }
+.lib-empty-a .linkish { min-height: 44px; padding: 0 8px; font-size: 14px; }
+.lib-hero { margin-top: 14px; padding: 26px 18px 22px; text-align: center; }
+.lib-hero-art { width: 64px; height: 64px; fill: none; stroke: var(--gold); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.lib-hero-t { margin: 8px 0 6px; font: 700 26px/1.1 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.lib-hero > p { margin: 0 auto 16px; max-width: 40ch; font-size: 15px; line-height: 1.5; }
+.lib-hero-a { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lib-hero-steps { list-style: none; counter-reset: s; margin: 20px auto 0; padding: 16px 0 0; max-width: 360px; border-top: 1px solid var(--line); display: grid; gap: 10px; text-align: left; font-size: 14px; color: var(--muted); }
+.lib-hero-steps li { counter-increment: s; display: flex; gap: 10px; align-items: baseline; }
+.lib-hero-steps li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--chip); color: var(--ink); font: 700 12px/22px var(--mono); text-align: center; }
+.lib-hero-steps b { color: var(--ink); }
+.stat-few { margin: 14px 0; text-align: center; padding: 20px 16px; }
+.stat-few h3 { margin: 0 0 6px; }
+.stat-few p { margin: 0 auto 14px; max-width: 42ch; font-size: 14px; }
+.stat-few .btn { min-height: 44px; }
+/* Library loading skeleton: same slim bar as Watch next. */
+.lib-sk-top { margin-bottom: 0; }
+/* /watching and Who's that. */
+.wx-starts { margin: 0; font-size: 14px; line-height: 1.45; }
+.wx-back { padding: 12px 0; min-height: 44px; display: inline-flex; align-items: center; }
+.whs-alt { min-height: 44px; text-align: left; font-size: 14px; }
+.whs-t::placeholder { overflow: hidden; text-overflow: ellipsis; }
+/* ==== /ux:library ==== */

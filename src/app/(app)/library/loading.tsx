@@ -1,6 +1,29 @@
 import Link from "next/link";
-import { ChipsSkeleton, RowsSkeleton } from "@/components/Skeletons";
+
+/**
+ * The Library page's shape while it loads (docs: S1). Same wrappers and classes as the real page (head, the two slim Watch next / Upcoming bars,
+ * chips, sort bar, count, rows with their star/pill/mark slots), so the swap does not move anything, on a phone or on a desktop.
+ */
+const bar = (w: number | string, h: number, extra?: React.CSSProperties) => <span className="sk-b" style={{ display: "block", width: w, height: h, ...extra }} />;
 
 export default function Loading() {
-  return <div className="page" aria-busy="true"><div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div><ChipsSkeleton n={5} w={78} /><div style={{ marginTop: 14 }}><RowsSkeleton n={8} /></div></div>;
+  return (
+    <div className="page" aria-busy="true">
+      <div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div>
+      <div className="lib-top lib-sk-top" aria-hidden="true">{bar("100%", 44, { borderRadius: 12 })}</div>
+      <div className="lib-stick" aria-hidden="true">
+        <div className="chips scroll lib-chips">{Array.from({ length: 5 }, (_, i) => <span key={i} className="sk-b chip" style={{ width: 78, height: 34 }} />)}</div>
+        <div className="bz-bar" style={{ marginTop: 12 }}>{bar(190, 34, { borderRadius: 999 })}{bar(120, 34, { borderRadius: 999 })}</div>
+      </div>
+      <p className="muted mono lib-count" style={{ margin: "10px 2px 0", fontSize: 13, visibility: "hidden" }}>0 titles</p>
+      <div className="card" style={{ marginTop: 14 }} aria-hidden="true"><ul className="rows">
+        {Array.from({ length: 6 }, (_, i) => (
+          <li key={i} className="row lib-row">
+            <div className="row-link"><span className="sk-b thumb" /><span className="row-main" style={{ display: "grid", gap: 8 }}>{bar("55%", 16)}{bar("32%", 12)}</span></div>
+            {bar(130, 24)}{bar(80, 24)}{bar(100, 30)}
+          </li>
+        ))}
+      </ul></div>
+    </div>
+  );
 }
