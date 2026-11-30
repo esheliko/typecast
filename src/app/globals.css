@@ -1676,8 +1676,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .mc-partly:hover { color: var(--ink); }
 .mc-line { align-items: flex-start; }
 .wbtn-row .btn { min-height: 44px; }
-.sh-where .sh-cc a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
-.sh-where a { min-height: 44px; display: inline-flex; align-items: center; }
 .sh-where { font-size: var(--fs-xs, 12px); }
 .rel-b.rel-t, .gl-b.gl-t { width: auto; min-width: 44px; height: 44px; padding: 0 10px; gap: 6px; font: 600 var(--fs-xs, 12px)/1 var(--body); letter-spacing: .02em; vertical-align: middle; }
 .rel-w, .gl-b.gl-t span { font-size: var(--fs-xs, 12px); }
@@ -1753,3 +1751,11 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .whs-alt { min-height: 44px; text-align: left; font-size: 14px; }
 .whs-t::placeholder { overflow: hidden; text-overflow: ellipsis; }
 /* ==== /ux:library ==== */
+/* ==== ux:polish ==== */
+/* Watch next bar: a clean card edge instead of an inset stripe that curves with the radius. */
+.lib-top .upnext-h, .lib-top .upnext-h[aria-expanded="true"] { box-shadow: none; background: var(--surface); border-color: var(--line); }
+.lib-top .upnext-h .upnext-k::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--gold); vertical-align: 1px; }
+/* Title popup: the country line sits right under the streaming logos; the status card has no dead gaps. */
+.sh-where + .sh-where, .sh-where .sh-cc { margin-top: 2px; }
+.mc-partly { min-height: 36px; position: relative; }
+.mc-partly::after { content: ""; position: absolute; inset: -4px 0; }
