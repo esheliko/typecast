@@ -599,7 +599,7 @@ test.describe("behaviour (signed in)", () => {
   // Search > Who's that?: starts with no title chosen (an actor plus a part or title finds their credits); picking the Watching series (Breaking Bad, saved place S2 E3) starts at the episode after it and finds a cast member by name. It is the third tab next to Browse and Connections (?view=who).
   test("search: On screen starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
     await page.goto("/?view=who");
-    await expect(page.getByRole("tab", { name: "On screen" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
+    await expect(page.getByRole("tab", { name: "Who's that?" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: /^Where you are/ })).toHaveCount(0);
     // The name box waits for a title; with no title, the actor-and-part search is one tap away.
     await page.getByRole("button", { name: "Don\u2019t know the title? Search by actor and part" }).click();

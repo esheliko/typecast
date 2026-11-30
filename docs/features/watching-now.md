@@ -1,5 +1,7 @@
 # Watching now (`/watching`)
 
+> **Naming (pass 2):** the feature is called **Who's that?** (the product's best idea in three words): header pill, Browse tab, `/watching` eyebrow and `<title>` say "Who's that?", the start page headline is "Who's on screen?". The live bar on other pages keeps the short label "On screen" + title (region `aria-label="On screen"`; the page's `main` landmark is still `On screen: <title>`, smoke tests rely on both). The title's button says "Open Who's that?".
+>
 > The old "Who's that?" sheet and its `/api/ask` GET routes were removed. Everything lives on the `/watching` page, described in `docs/features/who.md` (the file keeps its old name; code stays under `components/who`, `lib/who-*`, `/api/who/*`).
 
 - "I'm watching this now" on a title stores the watch in the `tc_watch` cookie (this device, ends after 12h) and goes to `/watching`. The layout reads the cookie and draws the bar above the tabs (`components/Watching.tsx`): poster, "Watching now", title and where you are; tapping it opens `/watching`. It has no other button. `/watching?k=tv-79744&s=2&e=8` works with no watch at all; with no `k` and no watch it shows a title search.
