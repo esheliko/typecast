@@ -123,17 +123,17 @@ function useNow() {
   return now;
 }
 
-/** Header entry to /watching ("On screen": who is on screen right now; library status "Watching" keeps its own name), always there (a watch or not). Quiet pill; the live dot shows only while a watch is on. */
+/** Header entry to /watching ("Who's that?": who is on screen right now; library status "Watching" keeps its own name), always there (a watch or not). Quiet pill; the live dot shows only while a watch is on. */
 export function WatchingLink() {
   const c = useWatchControl();
   const path = usePathname();
   const on = path.startsWith("/watching");
   return (
-    <Link className="wlink" href="/watching" prefetch={false} aria-current={on ? "page" : undefined} aria-label={c?.watch ? "On screen (a watch is on)" : "On screen"}>
+    <Link className="wlink" href="/watching" prefetch={false} aria-current={on ? "page" : undefined} aria-label={c?.watch ? "Who's that? (a watch is on)" : "Who's that?"}>
       {c?.watch ? <span className="live-dot" aria-hidden="true" /> : (
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
       )}
-      <span>On screen</span>
+      <span>Who&rsquo;s that?</span>
     </Link>
   );
 }

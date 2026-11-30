@@ -30,10 +30,36 @@ export function fuzzyQueries(q: string): string[] {
   const undoubled = n.replace(/(.)\1+/g, "$1");
   if (undoubled !== n) out.push(undoubled);
   const words = n.split(" ");
-  const last = words[words.length - 1];
-  const cut = last.slice(0, Math.max(4, Math.ceil(last.length * 0.6)));
-  out.push([...words.slice(0, -1), cut].join(" "));
-  return [...new Set(out)].filter((v) => v !== n).slice(0, 2);
+  const cutOf = (w: string) => w.slice(0, Math.max(4, Math.ceil(w.length * 0.6)));
+  out.push([...words.slice(0, -1), cutOf(words[words.length - 1])].join(" "));
+  // The longest other word shortened too ("breakin bad" asks "break bad"): a typo is as often in the first word as in the last.
+  if (words.length > 1) {
+    let li = -1;
+    words.slice(0, -1).forEach((w, i) => { if (w.length >= 5 && (li < 0 || w.length > words[li].length)) li = i; });
+    if (li >= 0) out.push(words.map((w, i) => (i === li ? cutOf(w) : w)).join(" "));
+  }
+  return [...new Set(out)].filter((v) => v !== n).slice(0, 3);
+}
+
+/** Two spelling suggestions asked at the same time (Wikipedia's and the TMDB-candidate one): the first one within one edit of what was typed wins, else, once both are in, the closer one. `null` when neither answered. */
+export function bestFix(q: string, ...asks: Promise<string | null>[]): Promise<string | null> {
+  const n = norm(q);
+  return new Promise((resolve) => {
+    let pending = asks.length;
+    let best: { v: string; d: number } | null = null;
+    if (!pending) resolve(null);
+    for (const ask of asks) {
+      ask.catch(() => null).then((v) => {
+        pending--;
+        if (v) {
+          const d = editDistance(n, norm(v), 6);
+          if (!best || d < best.d) best = { v, d };
+          if (d <= 1) resolve(v);
+        }
+        if (!pending) resolve(best ? (best as { v: string }).v : null);
+      });
+    }
+  });
 }
 
 export interface Candidate { name: string; pop?: number }

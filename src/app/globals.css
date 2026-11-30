@@ -4,7 +4,7 @@
   --fs-xs: 12px; --fs-sm: 13px; --fs-base: 15px; --fs-md: 17px; --fs-lg: 21px; --fs-xl: 28px;
   --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-pill: 999px; --tap: 44px;
   --bg: #eef0f4; --surface: #ffffff; --ink: #14161c; --muted: #5d6472; --line: #d9dce4; --chip: #e3e6ed;
-  --gold: #8f5f00; --gold-fill: #f0b429; --on-gold: #1a1305; --good: #1b7448; --bad: #b4372f; --on-good: #fff; --on-bad: #fff; --focus: #8f5f00;
+  --gold: #7f5400; --gold-fill: #f0b429; --on-gold: #1a1305; --good: #1b7448; --bad: #b4372f; --on-good: #fff; --on-bad: #fff; --focus: #7f5400;
   --display: var(--font-display), 'Barlow Condensed', 'Arial Narrow', Impact, sans-serif;
   --body: var(--font-body), 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: var(--font-mono), 'IBM Plex Mono', ui-monospace, Menlo, monospace;
@@ -1637,15 +1637,14 @@ main:focus { outline: none; }
 .ep-tick { width: 34px; height: 34px; }
 .back.strong { width: 40px; height: 40px; }
 .back, .chip, .btn.sm, .seg button, .upnext-kind .seg button, .upnext-src button, .kind-seg button { min-height: 36px; }
-.wlink { min-height: 40px; }
-.wlink::after { inset: -2px; }
 .chip { display: inline-flex; align-items: center; column-gap: .35em; } /* flex drops the space between a label and its count */
 .btn.sm { align-items: center; }
 .star-rating button { min-width: 40px; padding: 10px 2px; }
 .imdb-link { min-height: 28px; display: inline-flex; align-items: center; }
 /* text links and disclosure rows */
-.page-head { align-items: center; }
-.page-head a, a.small, .sheet-nav a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.page-head a, a.small, .sheet-nav a { display: inline-flex; align-items: center; gap: 4px; position: relative; }
+.page-head a::after, a.small::after, .sheet-nav a::after { content: ""; position: absolute; inset: -6px -4px; }
+a.small::after, .sheet-nav a::after { inset: -10px -4px; }
 .sh-where a, .small > a { position: relative; }
 .sh-where a::after, .small > a::after { content: ""; position: absolute; inset: -14px 0; }
 .cw > summary, .fold > summary, summary.credit-main, .aw-more > summary, .sh-ov summary { min-height: 44px; }
@@ -1695,7 +1694,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .login .login-go { justify-content: center; min-height: 52px; font-size: var(--fs-md, 17px); }
 .login .login-invite { margin: 4px 0 0; line-height: 1.45; }
 .login input[aria-invalid="true"] { border-color: var(--bad); }
-.wlink { min-height: 44px; }
 .hid-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
 .hid-note .linkish { position: relative; padding: 0 2px; }
 .hid-note .linkish::after { content: ""; position: absolute; inset: -14px -8px; }
@@ -1761,3 +1759,21 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 /* The sort flip's hit area grows sideways only: growing up made it swallow taps on the filter chips above it. */
 .bz-bar .sort-flip::after { inset: 0 -6px; }
 .bz-bar .sort-flip { position: relative; }
+/* ==== ux2:shell2 ==== */
+/* Header pill and page-head links keep main's visual height; the 44px hit area is an invisible ::after (height 34 + 5 + 5). */
+.wlink::after { inset: -5px -3px; }
+/* Poster quick marks in grids and strips sit 2-4px apart: the hit area grows up (nothing sits there) and 1-2px sideways, never into the neighbour; the visual size and coverage are main's. */
+.grid .qm-b::after, .strip .qm-b::after { inset: -12px -1px -4px; }
+.strip .qm-b::after { inset: -12px -2px -4px; }
+.row .qm.inline .qm-b::after { inset: -5px -2px; }
+/* "Try:" suggestion chips: 24px to look at, 44px to hit; the row gap leaves room so neighbours never overlap. */
+.nudge { margin-top: 10px; row-gap: 20px; }
+.nudge-b { position: relative; }
+.nudge-b::after { content: ""; position: absolute; inset: -10px -4px; }
+/* Light theme: gold used as TEXT on hover must be the dark text gold (the fill gold is 1.6:1 on white). */
+.wx-details:hover, .wx-tsw:hover, .wx-tsw[aria-expanded="true"] { color: var(--gold); }
+/* Search: a real empty state. */
+.search-empty { margin-top: 20px; }
+.search-empty h2 { margin-top: 0; }
+.search-empty ul { margin: 0 0 4px; padding-left: 20px; color: var(--muted); font-size: var(--fs-base, 15px); line-height: 1.5; }
+/* ==== /ux2:shell2 ====*/

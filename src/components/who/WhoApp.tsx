@@ -347,7 +347,7 @@ export function WhoApp({ brief, initialPos, today, others = [], savedProgress = 
         <header className="wx-top" ref={topRef}>
           <ZoomBtn path={brief.poster} name={brief.title} className="wx-posterb"><Photo path={brief.poster} name={brief.title} w="w92" className="wx-poster" eager /></ZoomBtn>
           <div className="wx-ttl">
-            <span className="wbar-k"><span className="live-dot" aria-hidden="true" />On screen</span>
+            <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Who&rsquo;s that?</span>
             <div className="wx-trl">
               <TitleLink k={brief.key} it={{ title: brief.title, year: brief.year, poster: brief.poster }} className="wx-title wx-titlelink" tabIndex={-1} aria-hidden="true">{brief.title}</TitleLink>
               <TitleSwitcher cards={others} title={brief.title} />

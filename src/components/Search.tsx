@@ -8,6 +8,7 @@ import { useLib } from "./cast/LibState";
 import { KindFilter } from "./KindSeg";
 import { img } from "@/lib/img";
 import { layoutSearch, norm, pickCollections, youKnowFrom, type PersonHit, type TitleHit } from "@/lib/search-intent";
+import { parseQuery } from "@/lib/search-query";
 import type { BrowseItem, SearchHit } from "@/lib/types";
 import { ImdbRate } from "@/components/ImdbRate";
 import { FindAnswer, useActorFind } from "./who/FindAnswer";
@@ -39,9 +40,12 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const term = q.trim();
+  // A trailing year ("dune 2021") or episode code ("succession s03e09") is cut off the title words; the API asks TMDB for the year.
+  const pq = useMemo(() => parseQuery(term), [term]);
+  const qt = pq.text;
   const { get } = useLib();
   // "Who's that?" logic too (an actor and a part, a title and a character...): only for several words, and only shown when it says more than the plain results.
-  const { actor: who, finding: whoBusy } = useActorFind(term, !/\s/.test(term));
+  const { actor: who, finding: whoBusy } = useActorFind(qt, !/\s/.test(qt));
   const showWho = !pairShown && !!who && !who.plain && !!(who.person || who.title || who.people?.length);
 
   useEffect(() => { onActive(term.length >= 2); }, [term, onActive]);
@@ -86,8 +90,15 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   // Decided once when a result set arrives, so marking a title here never makes the list jump around.
   const getRef = useRef(get);
   getRef.current = get;
-  const lay = useMemo(() => (hits ? layoutSearch(fix ?? term, hits, (k) => getRef.current(k)) : null), [hits, fix, term]);
-  const top = lay?.top ?? null;
+  const lay = useMemo(() => (hits ? layoutSearch(fix ?? qt, hits, (k) => getRef.current(k), pq.year) : null), [hits, fix, qt, pq.year]);
+  // An episode code: the series (the top result when it is one, else the best series found) leads and its row opens that episode.
+  const epHit = useMemo(() => {
+    if (!pq.ep || !lay) return null;
+    const isTv = (h: SearchHit | null | undefined): h is TitleHit => h?.kind === "title" && h.type === "tv";
+    return isTv(lay.top) ? lay.top : lay.titles.find(isTv) ?? lay.folded.find(isTv) ?? null;
+  }, [pq.ep, lay]);
+  const top = epHit ?? lay?.top ?? null;
+  const alsoHit = epHit && lay?.top && lay.top !== epHit ? lay.top : lay?.also ?? null;
   const shownColls = useMemo(() => pickCollections(colls, lay, (k) => getRef.current(k)), [colls, lay]);
   // A title already listed in a collection above is not repeated under "More titles" / "Weaker matches".
   const dedup = useMemo(() => {
@@ -97,18 +108,18 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   }, [lay, shownColls]);
   // "A + B" / "A and B": the connection between two people or two titles, unless the whole text is itself a title ("Pride and Prejudice").
   const pair = useMemo(() => {
-    const p = splitPair(term);
-    return p && !(top?.kind === "title" && norm(top.title) === norm(term)) ? p : null;
-  }, [term, top]);
-  const cuts = useMemo(() => (pair || (top?.kind === "title" && norm(top.title) === norm(term)) ? [] : splitCandidates(term)), [term, pair, top]);
+    const p = splitPair(qt);
+    return p && !(top?.kind === "title" && norm(top.title) === norm(qt)) ? p : null;
+  }, [qt, top]);
+  const cuts = useMemo(() => (pair || (top?.kind === "title" && norm(top.title) === norm(qt)) ? [] : splitCandidates(qt)), [qt, pair, top]);
   // No separator, no clear title or person ("sheldon penny", "ted mosby", "nolan harper lucy tim"): maybe characters of one show.
   const charText = useMemo(() => {
-    const n = term.split(/\s+/).length;
-    if (pair || !lay || n < 2 || n > 6) return null;
+    const n = qt.split(/\s+/).length;
+    if (pair || !lay || n < 2 || n > 6 || pq.ep || pq.year) return null;
     // A clear title or person that is most of what was typed ("tom hanks", "tom hanks movies") is the answer; one that is only a part of it ("nolan harper" in "nolan harper lucy tim") is not.
     const named = top ? norm(top.kind === "person" ? top.name : top.title).split(" ").length : 0;
-    return named * 2 > n ? null : term;
-  }, [term, pair, lay, top]);
+    return named * 2 > n ? null : qt;
+  }, [qt, pq.ep, pq.year, pair, lay, top]);
   const known = useMemo(() => (top?.kind === "person" ? youKnowFrom(top, (k) => getRef.current(k)) : []), [top]);
 
   const links = useCallback(() => Array.from(box.current?.querySelectorAll<HTMLAnchorElement>('a[href^="/title/"]:not([tabindex="-1"]), a[href^="/person/"]') ?? []), []);
@@ -161,7 +172,17 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
             <div style={{ opacity: state === "loading" ? 0.55 : 1, transition: "opacity .15s" }}>
               {fix && <p className="muted" style={{ marginTop: 16 }}>Showing results for <b>{fix}</b>. <button type="button" className="linkish" onClick={() => setExact(true)}>Search for &quot;{term}&quot; instead</button></p>}
               {hits.length === 0 && colls.length === 0 && !showWho && !pairShown && whoBusy && <p className="muted" style={{ marginTop: 20 }}><span className="spin" aria-hidden="true" />Searching…</p>}
-              {hits.length === 0 && colls.length === 0 && !showWho && !pairShown && !whoBusy && <p className="muted" style={{ marginTop: 20 }}>Nothing found for &quot;{term}&quot;. Try the full name or add the year.</p>}
+              {hits.length === 0 && colls.length === 0 && !showWho && !pairShown && !whoBusy && (
+                <div className="search-empty">
+                  <h2>No results for &ldquo;{term}&rdquo;</h2>
+                  <ul>
+                    <li>Check the spelling, or type fewer words.</li>
+                    <li>Try the original title: foreign films and series are listed under it.</li>
+                    <li>Search by an actor: a name, or an actor and a part, finds the title.</li>
+                  </ul>
+                  <GoogleLink term={term} />
+                </div>
+              )}
               {(pair || cuts.length > 0 || charText) && <PairConnect pair={pair} cuts={cuts} charText={charText} onShown={setPairShown} />}
               {showWho && who && (
                 <div className="whs">
@@ -173,13 +194,13 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
               {top && (
                 <>
                   <h2>Top result</h2>
-                  <TopRow hit={top} known={known} />
+                  <TopRow hit={top} known={known} ep={top === epHit ? pq.ep : undefined} />
                 </>
               )}
-              {lay?.also && (
+              {alsoHit && (
                 <>
                   <h2>Also</h2>
-                  <TopRow hit={lay.also} known={lay.also.kind === "person" ? youKnowFrom(lay.also, (k) => getRef.current(k)) : []} />
+                  <TopRow hit={alsoHit} known={alsoHit.kind === "person" ? youKnowFrom(alsoHit, (k) => getRef.current(k)) : []} />
                 </>
               )}
               {shownColls.map((c) => (
@@ -227,7 +248,7 @@ function PeopleStrip({ people }: { people: PersonHit[] }) {
 }
 
 /** One plain row for the best match: a person (with what you know them from) or a title (with its quick marks). */
-function TopRow({ hit, known }: { hit: SearchHit; known: string[] }) {
+function TopRow({ hit, known, ep }: { hit: SearchHit; known: string[]; ep?: { s: number; e: number } }) {
   if (hit.kind === "person") {
     return (
       <div className="top-row" data-top="">
@@ -245,12 +266,13 @@ function TopRow({ hit, known }: { hit: SearchHit; known: string[] }) {
   const t: TitleHit = hit;
   return (
     <div className="top-row" data-top="">
-      <TitleLink className="top-main" k={t.key} it={t}>
+      <TitleLink className="top-main" k={t.key} it={t} ep={ep}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {t.poster ? <img className="top-poster" src={img(t.poster, "w154")} alt="" decoding="async" /> : <span className="top-poster ph" />}
         <span className="top-text">
           <span className="nm" title={t.title}>{t.title}</span>
           <span className="row-sub">{[t.type === "tv" ? "Series" : "Film", t.year || "TBA"].join(" · ")}<ImdbRate k={t.key} lead=" · " /></span>
+          {ep && <span className="row-sub know">Opens season {ep.s}, episode {ep.e}</span>}
         </span>
       </TitleLink>
       <QuickMark it={t} variant="inline" />

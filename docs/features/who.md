@@ -1,5 +1,7 @@
 # /watching: Watching now (was the /who preview)
 
+> Name: **Who's that?** (header pill, Browse tab, page eyebrow and title; start headline "Who's on screen?"; the bar on other pages says "On screen").
+>
 > This is now the only design: the old sheet was removed (see `docs/features/watching-now.md`). `/who` redirects to `/watching`. Same auth as everything else.
 
 **Idea.** No question box. Everything is a node (this title, a person, another title, a pair of people) reached by tapping; the one input is a finder that filters and finds. Desktop first: finder left (55%), node right (45%, own scroll) with a trail (`The Rookie S2E8 › Sara Rue › The Big Bang Theory`, Esc = back one step). Below 1000 px the panes stack: the details open over the finder with a Close button (top right of the trail bar), and a bottom dock (`Dock`) shows the step you were on so you can reopen them (nothing is lost by closing).

@@ -22,3 +22,11 @@ A title alone ("harry potter") answers with the most popular title that starts w
 ## Summary rule (moved from CLAUDE.md)
 
 - Search results are laid out by pure `layoutSearch` (`src/lib/search-intent.ts`, unit tested): Top result, other kind, weak matches folded; spell-fix only when intent is unclear. Search has a "Who's that?" mode (`components/WhoSearch.tsx`, pure `src/lib/who-search.ts`: find cast by a name or role you remember, cut at your place). Details: `docs/features/search.md` (read before changing this feature).
+
+## Query understanding (pass 2)
+- `parseQuery` (`src/lib/search-query.ts`, pure, unit tested) cuts a trailing year ("dune 2021", only 1900..next year and only with other words left, so "Blade Runner 2049" and "1917" stay) and an episode code (`s03e09`, `8x6`, "season 3 episode 9") off the typed text; it also flags Hebrew letters. `/api/search` and the search box both use it.
+- Year: `search(text, kind, { year, raw })` adds TMDB's `year` (movies) and `first_air_date_year` (series) calls and a +150 rank bonus for that year, plus one plain `/search/multi` on the raw text (so "Wonder Woman 1984" still works). Only queries with a year pay these 3 extra calls. `layoutSearch(q, hits, lib, year)` also prefers the title of that year as Top result.
+- Episode code: the series is searched by its title; the Top result (or the best series found) leads and its row links with `?ep=S.E` (`TitleLink ep`), saying "Opens season S, episode E". A movie that matched stays under "Also".
+- Hebrew: the query is sent with `language=he-IL` (titles come back in Hebrew); `norm` keeps Hebrew letters so the match tiers work. No collections and no spelling fix for Hebrew.
+- Spelling fix: Wikipedia's suggestion and the TMDB-candidate fuzzy fix now run at the same time (`bestFix`, `src/lib/fuzzy.ts`): the first answer within one edit wins, else the closer one. `fuzzyQueries` also shortens the longest other word ("breakin bad" asks "break bad"; at most 3 queries). Still only when the intent is unclear, so normal queries cost nothing extra (cpu-budget).
+- Zero hits: a real empty state ("No results for ...", check spelling / original title / search by an actor, plus the Google link).
