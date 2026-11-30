@@ -164,7 +164,7 @@ export function WatchButton({ it, runtime, progress, seasons }: { it: Item; runt
   return (
     <div className="wbtn-row">
       {mine ? (
-        <Link className="btn gold" href="/watching"><span className="live-dot" aria-hidden="true" />On screen now</Link>
+        <Link className="btn gold" href="/watching"><span className="live-dot" aria-hidden="true" />Open Who&rsquo;s that?</Link>
       ) : (
         <button type="button" className="btn" onClick={() => c.start(it, runtime, continuePlace(progress, seasons))}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>
