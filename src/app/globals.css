@@ -1711,7 +1711,7 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .upnext-badge { line-height: 1.4; }
 .upnext-next { margin-top: 6px; min-height: 36px; justify-content: center; position: relative; padding: 4px 12px; font-size: 13px; }
 .upnext-next::after { content: ""; position: absolute; inset: -4px; }
-.upnext-go { display: inline-block; padding: 6px 0; }
+.upnext-go { display: inline-block; padding: 2px 10px; }
 @media (min-width: 720px) {
   .upnext-poster { width: 150px; height: 225px; }
   .upnext-card { width: 150px; }
