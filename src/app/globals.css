@@ -1620,3 +1620,24 @@ main:focus { outline: none; }
 .ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; margin-left: -18px; width: 36px; height: 36px; z-index: 60; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .3); pointer-events: none; }
 .ptr .spin { margin: 0; }
 .ptr-arrow { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform-origin: 60% 60%; transition: transform .15s; margin-top: -3px; rotate: 45deg; }
+
+/* ==== ux:discover ==== */
+/* Title popup: one row of three equal marks, then a quiet "partly watched" and the watch-now button. */
+.mc-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.chip.sc.mc-q { justify-content: center; min-height: 44px; padding: 8px 6px; }
+.mc-partly { grid-column: 1 / -1; justify-self: start; min-height: 44px; padding: 0 4px; font-size: var(--fs-sm, 13px); color: var(--muted); text-decoration: underline; text-underline-offset: 2px; }
+.mc-partly:hover { color: var(--ink); }
+.mc-line { align-items: flex-start; }
+.wbtn-row .btn { min-height: 44px; }
+.sh-where .sh-cc a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.sh-where a { min-height: 44px; display: inline-flex; align-items: center; }
+.sh-where { font-size: var(--fs-xs, 12px); }
+.rel-b.rel-t, .gl-b.gl-t { width: auto; min-width: 44px; height: 44px; padding: 0 10px; gap: 6px; font: 600 var(--fs-xs, 12px)/1 var(--body); letter-spacing: .02em; vertical-align: middle; }
+.rel-w, .gl-b.gl-t span { font-size: var(--fs-xs, 12px); }
+.jump-nav { display: flex; gap: 8px; margin: 0 0 12px; }
+.jump-nav button { min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--chip); font-weight: 600; font-size: var(--fs-sm, 13px); }
+.jump-nav button:hover { background: var(--line); }
+#episodes { scroll-margin-top: calc(var(--bar-h, 72px) + 8px); }
+.cast-main { scroll-margin-top: calc(var(--bar-h, 72px) + 8px); }
+li.credit-more { list-style: none; display: flex; justify-content: center; padding: 10px 0 4px; }
+li.credit-more .btn { min-height: 44px; padding: 0 22px; }

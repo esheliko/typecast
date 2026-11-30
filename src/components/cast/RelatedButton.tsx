@@ -10,7 +10,7 @@ import type { Item } from "@/lib/types";
  * Available on every title, seen or not. Looks up the franchise once the button scrolls into view;
  * stays tappable (dimmed) when nothing is left to mark. Hidden while the lookup is still running.
  */
-export default function RelatedButton({ it }: { it: Item }) {
+export default function RelatedButton({ it, labelled }: { it: Item; /** Show "N related" as words (the title header) instead of a bare number. */ labelled?: boolean }) {
   const { get, openRelated, groupsOf } = useLib();
   const box = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);
@@ -26,10 +26,12 @@ export default function RelatedButton({ it }: { it: Item }) {
   const total = new Set(groups.flatMap((g) => g.items).map((i) => i.key).filter((k) => k !== it.key)).size;
   const left = new Set(groups.flatMap((g) => g.items).filter((i) => i.key !== it.key && !get(i.key)).map((i) => i.key)).size;
   const label = total ? `${total} related ${total === 1 ? "title" : "titles"} for ${it.title}${left ? `, ${left} not yet marked` : ""}` : `Related titles for ${it.title}`;
+  const tip = total ? `${total} more in this collection or universe${left ? `, ${left} not marked yet` : ""}. Tap to see them` : label;
   return (
-    <button type="button" className={`rel-b${left ? " has" : ""}`} onClick={() => openRelated(it)} aria-label={label} title={label}>
+    <button type="button" className={`rel-b${left ? " has" : ""}${labelled ? " rel-t" : ""}`} onClick={() => openRelated(it)} aria-label={label} title={tip}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.2" /><circle cx="18" cy="6" r="2.2" /><circle cx="18" cy="18" r="2.2" /><path d="M8 11l8-4M8 13l8 4" /></svg>
       {total > 0 && <span className="rel-n">{total > 99 ? "99+" : total}</span>}
+      {labelled && total > 0 && <span className="rel-w">related</span>}
     </button>
   );
 }

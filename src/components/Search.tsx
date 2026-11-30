@@ -89,6 +89,12 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   const lay = useMemo(() => (hits ? layoutSearch(fix ?? term, hits, (k) => getRef.current(k)) : null), [hits, fix, term]);
   const top = lay?.top ?? null;
   const shownColls = useMemo(() => pickCollections(colls, lay, (k) => getRef.current(k)), [colls, lay]);
+  // A title already listed in a collection above is not repeated under "More titles" / "Weaker matches".
+  const dedup = useMemo(() => {
+    if (!lay) return null;
+    const seen = new Set(shownColls.flatMap((c) => c.items.map((i) => i.key)));
+    return seen.size ? { ...lay, titles: lay.titles.filter((h) => !seen.has(h.key)), folded: lay.folded.filter((h) => !seen.has(h.key)) } : lay;
+  }, [lay, shownColls]);
   // "A + B" / "A and B": the connection between two people or two titles, unless the whole text is itself a title ("Pride and Prejudice").
   const pair = useMemo(() => {
     const p = splitPair(term);
@@ -188,16 +194,16 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
                   <PeopleStrip people={people} />
                 </>
               )}
-              {lay && lay.titles.length > 0 && (
+              {dedup && dedup.titles.length > 0 && (
                 <>
                   <h2>{top ? "More titles" : "Films and series"}</h2>
-                  <KindFilter items={lay.titles}>{(shown) => <ul className="grid">{shown.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}</KindFilter>
+                  <KindFilter items={dedup!.titles}>{(shown) => <ul className="grid">{shown.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}</KindFilter>
                 </>
               )}
-              {lay && lay.folded.length > 0 && (
+              {dedup && dedup.folded.length > 0 && (
                 showFolded
-                  ? <><h2>Weaker matches</h2><KindFilter items={lay.folded}>{(shown) => <ul className="grid">{shown.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}</KindFilter></>
-                  : <div className="center" style={{ marginTop: 16 }}><button type="button" className="btn" onClick={() => setShowFolded(true)}>{lay.folded.length} weaker {lay.folded.length === 1 ? "match" : "matches"}</button></div>
+                  ? <><h2>Weaker matches</h2><KindFilter items={dedup!.folded}>{(shown) => <ul className="grid">{shown.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}</KindFilter></>
+                  : <div className="center" style={{ marginTop: 16 }}><button type="button" className="btn" onClick={() => setShowFolded(true)}>{dedup!.folded.length} weaker {dedup!.folded.length === 1 ? "match" : "matches"}</button></div>
               )}
             </div>
           )}

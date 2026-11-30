@@ -49,15 +49,15 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
           // Not in the library yet: say what you can do, one tap, on the same line (the menu keeps Watching / Partial).
           <div className="mc-quick" role="group" aria-label="Add to my library">
             <button type="button" className="chip sc mc-q" onClick={() => pick("watchlist")}>
-              <StatusIcon kind="watchlist" size={16} /><span className="mc-cur-t">Add to Watchlist</span>
+              <StatusIcon kind="watchlist" size={16} /><span className="mc-cur-t">To watch</span>
+            </button>
+            <button type="button" className="chip sc mc-q" onClick={() => pick("watching")}>
+              <StatusIcon kind="watching" size={16} /><span className="mc-cur-t">Watching</span>
             </button>
             <button type="button" className="chip sc mc-q watchedq" onClick={() => pick("watched")}>
               <StatusIcon kind="watched" size={16} /><span className="mc-cur-t">Watched</span>
             </button>
-            <button type="button" className="chip sc mc-more" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
-              <span className="mc-cur-t">Watching or partly</span>
-              <svg className="mc-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ margin: 0, transform: open ? "rotate(180deg)" : undefined }}><path d="M6 9l6 6 6-6" /></svg>
-            </button>
+            <button type="button" className="mc-partly" onClick={() => pick("partial")}>Or: partly watched</button>
           </div>
         ) : (
         <button type="button" className={`chip sc mc-cur ${cur === "watched" ? cur : "none"}${cur === "watchlist" && priority === "must" ? " must" : ""}`} aria-expanded={open} aria-haspopup="true"
