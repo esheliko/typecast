@@ -98,6 +98,9 @@ test.describe("signed in", () => {
     // Watch next: the seeded series in progress (just touched) leads the strip.
     const upnext = page.getByRole("region", { name: "Watch next" });
     await expect(upnext).toBeVisible();
+    // Watch next is one slim row by default (its closed bar peeks at the first titles): open it for the cards.
+    const openNext = upnext.getByRole("button", { name: /^Watch next, \d+\. Show$/ });
+    if (await openNext.count()) await openNext.click();
     await expect(upnext.getByText("Breaking Bad").first()).toBeVisible({ timeout: 20_000 });
     // The seeded Breaking Bad is Watching at S2 E3 (watched up to there): its card says where to continue ("Next: S2 E4", or "After S2 E3" while TMDB facts are missing)
     // and has a small Continue link that reopens /watching at that episode.

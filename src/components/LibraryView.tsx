@@ -149,7 +149,7 @@ export default function LibraryView({ items, initial, initialSort = "watched", i
       </div>
       </div>
       {between}
-      <LibraryList items={shown} />
+      <LibraryList items={shown} filter={filter} rating={rating} kind={kind} onAll={() => choose("all")} onAnyRating={() => chooseRating("any")} />
     </>
   );
 }
