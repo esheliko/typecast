@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import { guessCountry, looksUnchosen } from "@/lib/geo-country";
 import { cache, Fragment, Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AwardChips, AwardsSection } from "@/components/Awards";
-import CastFilter from "@/components/CastFilter";
+import CastFilter, { MoreRows } from "@/components/CastFilter";
+import JumpNav from "@/components/JumpNav";
 import { CreditRow, CrewRow } from "@/components/CreditRow";
 import { CastFaceScope } from "@/components/CastFaces";
 import { hiddenOf, markLine } from "@/lib/spoiler-line";
@@ -76,6 +79,7 @@ function CrewSection({ ids, t }: { ids: CrewId[]; t: Title }) {
 }
 
 /** `hold`: the title is a series that is Watching in the library, so no episode counts next to the cast (spoiler line, docs/features/spoilers.md). */
+const CAST_HEAD = 10;
 type CastProps = { part: "cast_main" | "cast_rest"; t: Title; lib: LibItem[]; first: boolean; last: boolean; hold?: boolean };
 
 /** The main-cast or rest-of-cast block. `first` adds the compare link, `last` adds the library connections. While `pending`, the people are shown without their extras. */
@@ -85,6 +89,8 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
   const links = new Map<string, string[]>();
   for (const c of people) for (const h of c.hits) links.set(h.key, [...(links.get(h.key) ?? []), c.name]);
   const linked = last ? [...links.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 8) : [];
+  // Long casts show their first rows; the rest mounts on "Show all" or when searched (components/CastFilter.tsx).
+  const head = shown.slice(0, CAST_HEAD), tail = shown.slice(CAST_HEAD);
   const tv = t.show ? { id: t.id, episodes: t.show.episodes, hold } : undefined;
   const ttl = { title: t.title, year: t.year, type: t.type, key: t.key };
   // A series' long tail of guest parts is not listed, but the search box finds anyone who appeared.
@@ -94,8 +100,13 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
   const list = (
     <CastFaceScope title={t.title} titleKey={t.key} hidden={gate}>
       <ul className="credits">
-        {shown.map((c) => <CreditRow key={c.id} c={c} libKeys={libKeys} pending={pending} title={ttl} tv={tv} />)}
-        {extras.map((c) => <CreditRow key={c.id} c={{ ...c, hits: [], also: [], top: [] }} title={ttl} tv={tv} light hidden />)}
+        {head.map((c) => <CreditRow key={c.id} c={c} libKeys={libKeys} pending={pending} title={ttl} tv={tv} />)}
+        {(tail.length > 0 || extras.length > 0) && (
+          <MoreRows count={shown.length}>
+            {tail.map((c) => <CreditRow key={c.id} c={c} libKeys={libKeys} pending={pending} title={ttl} tv={tv} />)}
+            {extras.map((c) => <CreditRow key={c.id} c={{ ...c, hits: [], also: [], top: [] }} title={ttl} tv={tv} light hidden />)}
+          </MoreRows>
+        )}
       </ul>
     </CastFaceScope>
   );
@@ -106,7 +117,7 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
         <>
           <h2>{DETAIL_LABEL[part]}</h2>
           {first && <p className="small" style={{ margin: "-4px 0 10px" }}><Link href={`/?view=connect&t=${t.key}`} prefetch={false}>Compare this cast with another title</Link></p>}
-          <div className={`card pad${part === "cast_main" ? " cast-main" : ""}`}>{shown.length > MAIN_CAST || extras.length ? <CastFilter total={extras.length ? total : undefined}>{list}</CastFilter> : list}</div>
+          <div className={`card pad${part === "cast_main" ? " cast-main" : ""}`}>{shown.length > CAST_HEAD || extras.length ? <CastFilter total={extras.length ? total : undefined}>{list}</CastFilter> : list}</div>
         </>
       )}
       {part === "cast_main" && t.type === "tv" && t.seasons.length > 1 && <SeasonCast tv={t.id} seasons={t.seasons.map((x) => x.n)} />}
@@ -276,7 +287,12 @@ function Focus({ t, id, hold }: { t: Title; id: number; hold?: boolean }) {
 export default async function TitleView({ t, origin, focus }: { t: Title; origin?: Item | null; focus?: number | null }) {
   // Only this title's row and the profile gate the first paint; the whole library (cast "you know them from") streams in behind the cast.
   const libP = getLibrary().catch((): LibItem[] => []);
-  const [mine, profile] = await Promise.all([getLibraryItem(t.key), getProfile()]);
+  const [mine, saved] = await Promise.all([getLibraryItem(t.key), getProfile()]);
+  // Nobody chose a country yet (still the database default): show the one the request comes from, without saving anything.
+  const hd = await headers();
+  const guess = looksUnchosen(saved.country, saved.services) ? guessCountry(hd.get("x-vercel-ip-country"), hd.get("accept-language")) : null;
+  const guessed = !!guess && guess !== saved.country;
+  const profile = guessed ? { ...saved, country: guess! } : saved;
   const rest = [typeLabel(t.type), t.runtime ? `${t.runtime} min${t.type === "tv" ? " per episode" : ""}` : "", t.genres.slice(0, 3).join(", ")].filter(Boolean);
   // The year alone is shown; the exact release date appears on hover.
   const exact = fmtDate(t.show ? t.show.first : t.release ?? "");
@@ -291,7 +307,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {t.poster && <img className="sh-poster" src={img(t.poster, "w185")} alt="" />}
         <div style={{ minWidth: 0 }}>
-          <h1 className="sh-title">{t.title} <RelatedButton it={t} /> <GlimpseButton spec={titleSpec(t)} /> {t.imdbId && <a className="imdb-link" href={`https://www.imdb.com/title/${t.imdbId}/`} target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb" title="Open on IMDb">IMDb ↗</a>}</h1>
+          <h1 className="sh-title">{t.title} <RelatedButton it={t} labelled /> <GlimpseButton spec={titleSpec(t)} showText="About" /> {t.imdbId && <a className="imdb-link" href={`https://www.imdb.com/title/${t.imdbId}/`} target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb" title="Open on IMDb">IMDb ↗</a>}</h1>
           <div className="sh-meta">{meta.map((x, i) => <Fragment key={i}>{i ? " · " : null}{x}</Fragment>)}{!t.show && <ImdbRate k={t.key} lead={meta.length ? " · " : ""} />}</div>
           {t.show && <ShowFacts t={t} today={today} />}
           {t.release && <ReleaseLine date={releaseFor(t.releaseBy, profile.country, t.release)} k={t.key} today={today} />}
@@ -303,6 +319,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
           {t.overview && <details className="sh-ov"><summary>{t.overview}</summary><p>{t.overview}</p></details>}
         </div>
       </div>
+      <Where t={t} profile={profile} guessed={guessed} />
       {t.type === "tv" && t.seasons.length > 0 && (
         <PlaceStrip item={{ key: t.key, type: t.type, id: t.id, title: t.title, year: t.year, poster: t.poster }} runtime={t.runtime} seasons={t.seasons} progress={mine?.progress ?? null}
           status={t.show?.status ?? t.status} today={today} latest={t.show?.latest ? { s: t.show.latest.s, e: t.show.latest.e } : null}
@@ -312,8 +329,8 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
         <StatusControls item={t} lib={mine} />
         <WatchButton it={{ key: t.key, type: t.type, id: t.id, title: t.title, year: t.year, poster: t.poster }} runtime={t.runtime} progress={mine?.progress ?? null} seasons={t.type === "tv" ? t.seasons : undefined} />
       </section>
+      {t.type === "tv" && t.seasons.length > 0 && <JumpNav />}
       {focus && <Focus t={t} id={focus} hold={hold} />}
-      <Where t={t} profile={profile} />
       <DetailOrder initial={profile.details} type={t.type} />
       <Details t={t} libP={libP} order={profile.details} hold={hold} />
       <Unchosen t={t} libP={libP} order={profile.details} hold={hold} />

@@ -1,18 +1,45 @@
 "use client";
-import { useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-/** Filters the cast list below it by actor or character name. */
-/** `total`: a series' full count, including the rows (li.extra) that only show when they match a search. */
+const Query = createContext({ q: "", poke: () => {} });
+
+/**
+ * Filters the cast list below it by actor or character name. Long casts are cut to their first rows (`MoreRows` inside the list):
+ * the rest is not in the page until "Show all" is tapped or something is typed here, which keeps the page light and the Tab order short.
+ * `total`: a series' full count, including the rows (li.extra) that only show when they match a search.
+ */
 export default function CastFilter({ children, total }: { children: React.ReactNode; total?: number }) {
   const box = useRef<HTMLDivElement>(null);
-  function filter(v: string) {
-    const q = v.trim().toLowerCase();
-    box.current?.querySelectorAll<HTMLElement>("li.credit").forEach((li) => { li.hidden = q ? !(li.dataset.q ?? "").includes(q) : li.classList.contains("extra"); });
-  }
+  const [q, setQ] = useState("");
+  const [tick, setTick] = useState(0);
+  const poke = useCallback(() => setTick((t) => t + 1), []);
+  const ctx = useMemo(() => ({ q: q.trim(), poke }), [q, poke]);
+  useEffect(() => {
+    const n = q.trim().toLowerCase();
+    box.current?.querySelectorAll<HTMLElement>("li.credit").forEach((li) => { li.hidden = n ? !(li.dataset.q ?? "").includes(n) : li.classList.contains("extra"); });
+  }, [q, tick]);
   return (
     <div ref={box}>
-      <input type="search" aria-label="Find an actor or character" placeholder={total ? `Find anyone of all ${total} who appeared` : "Find an actor or character"} onChange={(e) => filter(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
-      {children}
+      <input type="search" aria-label="Find an actor or character" placeholder={total ? `Find anyone of all ${total} who appeared` : "Find an actor or character"} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
+      <Query.Provider value={ctx}>{children}</Query.Provider>
     </div>
+  );
+}
+
+/** The rows after the first few, inside the cast `<ul>`. Mounted only when opened or when the filter box has text. */
+export function MoreRows({ count, children }: { count: number; children: React.ReactNode }) {
+  const { q, poke } = useContext(Query);
+  const [open, setOpen] = useState(false);
+  const show = open || q !== "";
+  useEffect(() => { if (show) poke(); }, [show, poke]);
+  return (
+    <>
+      {show && children}
+      {!open && (
+        <li className="credit-more">
+          <button type="button" className="btn sm" onClick={() => setOpen(true)} aria-label={`Show all ${count} cast members`}>Show all {count}</button>
+        </li>
+      )}
+    </>
   );
 }

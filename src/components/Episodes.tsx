@@ -143,7 +143,7 @@ export default function Episodes({ item, seasons, progress, status, today, ended
   const list = seasons;
 
   return (
-    <section ref={root} className="eps" aria-label="Episodes">
+    <section ref={root} className="eps" id="episodes" aria-label="Episodes">
       <h2>Episodes</h2>
       {list.length > 1 && (
         <div className="ep-seasons" role="group" aria-label="Season">

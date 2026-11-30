@@ -300,7 +300,7 @@ function About({ info }: { info: GlimpseInfo }) {
  * The profile-card button (a framed face with lines of text and a spark), so it reads as "the story behind it", not as search or photos only.
  * Opens the panel (summary, the character and its episodes, and images) for whatever it sits beside. Never place it inside a link or summary.
  */
-export function GlimpseButton({ spec, label }: { spec: GlimpseSpec; label?: string }) {
+export function GlimpseButton({ spec, label, showText }: { spec: GlimpseSpec; label?: string; /** A short visible word beside the icon (title header), instead of an icon alone. */ showText?: string }) {
   const open = useGlimpse();
   const text = label ?? (spec.info ? `About ${spec.heading}` : `See images of ${spec.heading}`);
   const ref = useRef<HTMLButtonElement>(null);
@@ -325,8 +325,9 @@ export function GlimpseButton({ spec, label }: { spec: GlimpseSpec; label?: stri
   const enrich = useGlimpseEnrich();
   const warm = () => prefetchGlimpse(spec, true, enrich);
   return (
-    <button ref={ref} type="button" className="gl-b" onPointerEnter={warm} onFocus={warm} onTouchStart={warm} onClick={() => open(spec)} aria-label={text} title={text}>
+    <button ref={ref} type="button" className={showText ? "gl-b gl-t" : "gl-b"} onPointerEnter={warm} onFocus={warm} onTouchStart={warm} onClick={() => open(spec)} aria-label={text} title={text}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="17" height="15" rx="3" /><circle cx="8.5" cy="11" r="2.1" /><path d="M5 17.2c.5-2 1.9-3.1 3.5-3.1s3 1.1 3.5 3.1" /><path d="M14.5 10h2.5M14.5 13h2.5M14.5 16h1.5" /><path d="M20 1.5v4M18 3.5h4" /></svg>
+      {showText && <span>{showText}</span>}
     </button>
   );
 }
