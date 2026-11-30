@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 const TRIGGER = 70; // px of (damped) pull that counts as "refresh"
 
@@ -9,6 +10,11 @@ export default function PullToRefresh() {
   const [busy, setBusy] = useState(false);
   const start = useRef<number | null>(null);
   const cur = useRef(0);
+  const router = useRouter();
+  const [, startRefresh] = useTransition();
+  const refresh = useRef<() => void>(() => {});
+  // router.refresh() re-fetches the page data and keeps scroll, filters and other client state (a full reload dropped all of it).
+  refresh.current = () => startRefresh(() => { router.refresh(); setTimeout(() => { setBusy(false); setPull(0); }, 900); });
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
@@ -34,7 +40,7 @@ export default function PullToRefresh() {
     const onEnd = () => {
       const go = start.current !== null && cur.current >= TRIGGER;
       start.current = null; cur.current = 0;
-      if (go) { setBusy(true); setPull(TRIGGER); location.reload(); } else setPull(0);
+      if (go) { setBusy(true); setPull(TRIGGER); refresh.current(); } else setPull(0);
     };
     window.addEventListener("touchstart", onStart, { passive: true });
     window.addEventListener("touchmove", onMove, { passive: true });

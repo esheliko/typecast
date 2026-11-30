@@ -44,7 +44,7 @@ export default function CastHome({ view: initialView, browse, connect, watching 
           <div className="views" role="tablist" aria-label="Browse tab">
             <button role="tab" type="button" aria-selected={view === "browse"} onClick={() => go("browse")}>Browse</button>
             <button role="tab" type="button" aria-selected={view === "connect"} onClick={() => go("connect")}>Connections</button>
-            <button role="tab" type="button" aria-selected={view === "who"} onClick={() => go("who")}>Who&rsquo;s that?</button>
+            <button role="tab" type="button" aria-selected={view === "who"} onClick={() => go("who")}>On screen</button>
           </div>
           {/* Both views stay mounted so switching back keeps your place, filters and picks. */}
           <div hidden={view !== "browse"}>

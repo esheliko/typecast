@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { BgTracker, PendingPopup } from "@/components/Modal";
-import Tabs from "@/components/Tabs";
+import Tabs, { ShellInert } from "@/components/Tabs";
 import { GlimpseLineFeed, GlimpseProvider } from "@/components/Glimpse";
 import RecheckOnce from "@/components/RecheckOnce";
 import ScrollKeeper from "@/components/ScrollKeeper";
@@ -38,6 +38,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
         <WatchingLink />
       </div></header>
       <HeaderHeight />
+      <ShellInert />
       <main className="wrap" id="main" tabIndex={-1}>{children}</main>
       <Tabs where="bottom" />
       {modal}

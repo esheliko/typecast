@@ -7,7 +7,7 @@ import { atLeast, levelFromCookie } from "@/lib/cpu-level";
 const TABS = [
   { href: "/", label: "Browse", icon: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>' },
   { href: "/library", label: "Library", icon: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9h16M9 4v16"/>' },
-  { href: "/setup", label: "Settings", icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>' },
+  { href: "/setup", label: "Settings", icon: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/>' },
 ];
 
 export default function Tabs({ where }: { where: "top" | "bottom" }) {
@@ -48,4 +48,17 @@ export default function Tabs({ where }: { where: "top" | "bottom" }) {
       ))}
     </nav>
   );
+}
+
+/** While the full-screen /watching overlay covers the shell, the header, tab bars and skip link are inert: no invisible Tab stops and no screen-reader reach behind it. */
+export function ShellInert() {
+  const path = usePathname();
+  const on = path.startsWith("/watching");
+  useEffect(() => {
+    if (!on) return;
+    const els = Array.from(document.querySelectorAll<HTMLElement>("header.top, nav.tabs-bottom, a.skip"));
+    els.forEach((e) => e.setAttribute("inert", ""));
+    return () => els.forEach((e) => e.removeAttribute("inert"));
+  }, [on]);
+  return null;
 }

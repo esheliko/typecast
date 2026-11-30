@@ -1620,3 +1620,17 @@ main:focus { outline: none; }
 .ptr { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; margin-left: -18px; width: 36px; height: 36px; z-index: 60; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgb(0 0 0 / .3); pointer-events: none; }
 .ptr .spin { margin: 0; }
 .ptr-arrow { width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform-origin: 60% 60%; transition: transform .15s; margin-top: -3px; rotate: 45deg; }
+
+/* ==== ux:shell ==== */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 76px; }
+.pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: 64px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--gold); font-weight: 600; font-size: var(--fs-sm, 13px); cursor: pointer; }
+.login-err { margin: 0; font-size: var(--fs-base, 15px); }
+.login-err:empty { display: none; }
+.login .login-go { justify-content: center; min-height: 52px; font-size: var(--fs-md, 17px); }
+.login .login-invite { margin: 4px 0 0; line-height: 1.45; }
+.login input[aria-invalid="true"] { border-color: var(--bad); }
+.wlink { min-height: 44px; }
+.hid-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.hid-note .linkish { position: relative; padding: 0 2px; }
+.hid-note .linkish::after { content: ""; position: absolute; inset: -14px -8px; }
