@@ -12,7 +12,7 @@ import { PRIORITY_LABEL, STATUS_LABEL, type Item, type LibItem, type Priority, t
  * Status and priority live in LibProvider, so the poster underneath changes at once; only the rating is saved from here.
  */
 export default function StatusControls({ item, lib }: { item: Item; lib: LibItem | null }) {
-  const { get, mark, markRich, touch, defaultPriority } = useLib();
+  const { get, mark, markRich, touch, defaultPriority, notify } = useLib();
   const m = get(item.key);
   const status = m?.status ?? null;
   const priority: Priority = m?.priority ?? lib?.priority ?? defaultPriority;
@@ -24,14 +24,19 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
   useEffect(() => { if (!m) setOver(0); }, [m]);
   const stars = !m ? 0 : over ?? lib?.rating ?? 0;
   const toggle = (s: Status) => mark(item, status === s ? null : s, s === "watchlist" ? priority : undefined);
-  const rate = (n: number) => {
-    const next = stars === n ? 0 : n;
-    const before = stars;
+  const save = (next: number, before: number) => {
     setErr(""); setOver(next);
     start(async () => {
       try { await setRating(item.type, item.id, next); touch(); if (next > 0) markRich(item.key); }
       catch { setOver(before); setErr("Could not save that. Check your connection and try again."); }
     });
+  };
+  const rate = (n: number) => {
+    const next = stars === n ? 0 : n;
+    const before = stars;
+    save(next, before);
+    // Tapping the lit star clears the rating: say so, and offer the way back (a slip of the thumb must not lose a rating).
+    if (next === 0 && before > 0) notify(`Rating cleared (was ${before} ${before === 1 ? "star" : "stars"})`, () => save(before, 0));
   };
   const [open, setOpen] = useState(false);
   const pick = (s: Status) => { toggle(s); setOpen(false); };
@@ -57,7 +62,7 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
             <button type="button" className="chip sc mc-q watchedq" onClick={() => pick("watched")}>
               <StatusIcon kind="watched" size={16} /><span className="mc-cur-t">Watched</span>
             </button>
-            <button type="button" className="mc-partly" onClick={() => pick("partial")}>Or: partly watched</button>
+            <button type="button" className="mc-partly" onClick={() => pick("partial")}>Partly watched</button>
           </div>
         ) : (
         <button type="button" className={`chip sc mc-cur ${cur === "watched" ? cur : "none"}${cur === "watchlist" && priority === "must" ? " must" : ""}`} aria-expanded={open} aria-haspopup="true"

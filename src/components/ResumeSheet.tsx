@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWatchControl } from "./Watching";
 import { useLib } from "./cast/LibState";
-import { clockLabel, durLabel, minutesLeft, nudge, stoppedPct } from "@/lib/film-resume";
+import { clockLabel, durLabel, minutesLeft, nudge, stoppedPct, stoppedShort } from "@/lib/film-resume";
 import type { Item } from "@/lib/types";
 
 /**
@@ -18,6 +18,20 @@ export function ResumeButton({ it, stopped, runtime, className, children = "Resu
       <button type="button" className={className} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Resume ${it.title}`}>{children}</button>
       {open && createPortal(<ResumeSheet it={it} stopped={stopped} runtime={runtime} onClose={() => setOpen(false)} />, document.body)}
     </>
+  );
+}
+
+/** In a film's popup: a Watching film with a stopped time says where it stopped ("45:00 of 1h 49m") next to a Resume button. Nothing otherwise. */
+export function FilmResumeLine({ it, runtime, of }: { it: Item; runtime: number | null; /** The runtime saved with the stopped time. */ of: number | null }) {
+  const m = useLib().get(it.key);
+  const st = m?.status === "watching" ? m.stopped : undefined;
+  if (!st) return null;
+  const rt = of ?? runtime;
+  return (
+    <div className="rs-line">
+      <span className="rs-line-t">{stoppedShort(st, rt)}</span>
+      <ResumeButton it={it} stopped={st} runtime={rt} className="btn sm gold">Resume</ResumeButton>
+    </div>
   );
 }
 

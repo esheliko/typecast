@@ -5,6 +5,7 @@ import { cache, Fragment, Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AwardChips, AwardsSection } from "@/components/Awards";
 import CastFilter, { MoreRows } from "@/components/CastFilter";
+import { castHead } from "@/lib/cast-head";
 import JumpNav from "@/components/JumpNav";
 import { CreditRow, CrewRow } from "@/components/CreditRow";
 import { CastFaceScope } from "@/components/CastFaces";
@@ -18,7 +19,8 @@ import { todayFor } from "@/lib/today";
 import { epCode, epsLabel, fmtDate, isRunning, plural, untilLabel, yearSpan } from "@/lib/episodes";
 import YearSpan from "@/components/YearSpan";
 import DetailOrder from "@/components/DetailOrder";
-import NoteBox from "@/components/NoteBox";
+import { NoteSlot } from "@/components/NoteBox";
+import { FilmResumeLine } from "@/components/ResumeSheet";
 import NewEpPill from "@/components/NewEp";
 import { newEpDetail } from "@/lib/new-episode";
 import StatusControls from "@/components/StatusControls";
@@ -89,8 +91,9 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
   const links = new Map<string, string[]>();
   for (const c of people) for (const h of c.hits) links.set(h.key, [...(links.get(h.key) ?? []), c.name]);
   const linked = last ? [...links.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 8) : [];
-  // Long casts show their first rows; the rest mounts on "Show all" or when searched (components/CastFilter.tsx).
-  const head = shown.slice(0, CAST_HEAD), tail = shown.slice(CAST_HEAD);
+  // Long casts show their first rows; the rest mounts on "Show N more" or when searched (components/CastFilter.tsx). People you know come first (see `castHead`).
+  const { head, tail } = castHead(shown, pending ? 0 : CAST_HEAD);
+  const known = people.filter((c) => c.hits.length > 0).length;
   const tv = t.show ? { id: t.id, episodes: t.show.episodes, hold } : undefined;
   const ttl = { title: t.title, year: t.year, type: t.type, key: t.key };
   // A series' long tail of guest parts is not listed, but the search box finds anyone who appeared.
@@ -101,9 +104,13 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
     <CastFaceScope title={t.title} titleKey={t.key} hidden={gate}>
       <ul className="credits">
         {head.map((c) => <CreditRow key={c.id} c={c} libKeys={libKeys} pending={pending} title={ttl} tv={tv} />)}
-        {(tail.length > 0 || extras.length > 0) && (
-          <MoreRows count={shown.length}>
+        {tail.length > 0 && (
+          <MoreRows count={tail.length}>
             {tail.map((c) => <CreditRow key={c.id} c={c} libKeys={libKeys} pending={pending} title={ttl} tv={tv} />)}
+          </MoreRows>
+        )}
+        {extras.length > 0 && (
+          <MoreRows search>
             {extras.map((c) => <CreditRow key={c.id} c={{ ...c, hits: [], also: [], top: [] }} title={ttl} tv={tv} light hidden />)}
           </MoreRows>
         )}
@@ -116,6 +123,7 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
       {shown.length > 0 && (
         <>
           <h2>{DETAIL_LABEL[part]}</h2>
+          {first && !pending && known > 0 && <p className="cast-know" role="status">You know {known} of these {known === 1 ? "actor" : "actors"} from your library</p>}
           {first && <p className="small" style={{ margin: "-4px 0 10px" }}><Link href={`/?view=connect&t=${t.key}`} prefetch={false}>Compare this cast with another title</Link></p>}
           <div className={`card pad${part === "cast_main" ? " cast-main" : ""}`}>{shown.length > CAST_HEAD || extras.length ? <CastFilter total={extras.length ? total : undefined}>{list}</CastFilter> : list}</div>
         </>
@@ -289,8 +297,9 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
   const libP = getLibrary().catch((): LibItem[] => []);
   const [mine, saved] = await Promise.all([getLibraryItem(t.key), getProfile()]);
   // Nobody chose a country yet (still the database default): show the one the request comes from, without saving anything.
-  const hd = await headers();
-  const guess = looksUnchosen(saved.country, saved.services) ? guessCountry(hd.get("x-vercel-ip-country"), hd.get("accept-language")) : null;
+  // The request headers are only read for that case: everyone else's first paint never waits on them.
+  const hd = looksUnchosen(saved.country, saved.services) ? await headers() : null;
+  const guess = hd ? guessCountry(hd.get("x-vercel-ip-country"), hd.get("accept-language")) : null;
   const guessed = !!guess && guess !== saved.country;
   const profile = guessed ? { ...saved, country: guess! } : saved;
   const rest = [typeLabel(t.type), t.runtime ? `${t.runtime} min${t.type === "tv" ? " per episode" : ""}` : "", t.genres.slice(0, 3).join(", ")].filter(Boolean);
@@ -301,6 +310,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
   const gaps = missingCrew(t.crewBy).length > 0 && !!t.imdbId;
   const today = todayFor(profile.country);
   const hold = isWatchingSeries(t.key, mine?.status);
+  const inMiddle = mine?.status === "watching" || mine?.status === "partial";
   return (
     <FromProvider k={t.key} name={t.title} year={t.show ? undefined : t.year}>
       <div className="sh-top sh-compact" style={{ marginTop: 10 }}>
@@ -319,7 +329,8 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
           {t.overview && <details className="sh-ov"><summary>{t.overview}</summary><p>{t.overview}</p></details>}
         </div>
       </div>
-      <Where t={t} profile={profile} guessed={guessed} />
+      {/* Where to watch leads for a title you have not started; for one you are in the middle of, your place and status come first. */}
+      {!inMiddle && <Where t={t} profile={profile} guessed={guessed} />}
       {t.type === "tv" && t.seasons.length > 0 && (
         <PlaceStrip item={{ key: t.key, type: t.type, id: t.id, title: t.title, year: t.year, poster: t.poster }} runtime={t.runtime} seasons={t.seasons} progress={mine?.progress ?? null}
           status={t.show?.status ?? t.status} today={today} latest={t.show?.latest ? { s: t.show.latest.s, e: t.show.latest.e } : null}
@@ -327,8 +338,11 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
       )}
       <section className="mark-card" aria-label="Your list">
         <StatusControls item={t} lib={mine} />
+        {t.type === "movie" && <FilmResumeLine it={{ key: t.key, type: t.type, id: t.id, title: t.title, year: t.year, poster: t.poster }} runtime={t.runtime} of={mine?.stoppedOf ?? null} />}
         <WatchButton it={{ key: t.key, type: t.type, id: t.id, title: t.title, year: t.year, poster: t.poster }} runtime={t.runtime} progress={mine?.progress ?? null} seasons={t.type === "tv" ? t.seasons : undefined} />
       </section>
+      <NoteSlot type={t.type} id={t.id} initial={mine?.note ?? ""} at="top" />
+      {inMiddle && <Where t={t} profile={profile} guessed={guessed} />}
       {t.type === "tv" && t.seasons.length > 0 && <JumpNav />}
       {focus && <Focus t={t} id={focus} hold={hold} />}
       <DetailOrder initial={profile.details} type={t.type} />
@@ -341,8 +355,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
       <Suspense fallback={null}><AwardsSection t={t} /></Suspense>
       <Suspense fallback={null}><Franchise t={t} /></Suspense>
       <Suspense fallback={null}><Related t={t} origin={origin} /></Suspense>
-      <h2>Notes</h2>
-      <NoteBox type={t.type} id={t.id} initial={mine?.note ?? ""} enabled={!!mine} />
+      <NoteSlot type={t.type} id={t.id} initial={mine?.note ?? ""} at="bottom" />
     </FromProvider>
   );
 }

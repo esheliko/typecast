@@ -14,10 +14,10 @@ async function statusMenu(page: Page) {
   return group;
 }
 async function pick(page: Page, name: string) {
-  // An unsaved title shows one row of quick marks (To watch / Watching / Watched, "Or: partly watched"); a saved one shows the status menu.
+  // An unsaved title shows one row of quick marks (To watch / Watching / Watched, "Partly watched"); a saved one shows the status menu.
   const quick = page.getByRole("group", { name: "Add to my library" });
   if (await quick.isVisible()) {
-    const b = quick.getByRole("button", { name: name === "Partly watched" ? "Or: partly watched" : name, exact: true });
+    const b = quick.getByRole("button", { name, exact: true });
     if (await b.count()) { await b.click(); return; }
   }
   await (await statusMenu(page)).getByRole("button", { name, exact: true }).click();
