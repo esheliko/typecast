@@ -299,8 +299,8 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
       {/* Quiet, and only when it has something to say: what is being left out, and the one tap that brings it back. */}
       {(hiddenCount > 0 || !hide) && (
         <p className="small muted hid-note">
-          {hide ? `${hiddenCount} hidden (already marked, skipped or passed over).` : "Showing titles you already marked or skipped too."}{" "}
-          <button type="button" className="linkish" aria-pressed={!hide} onClick={() => setHide(!hide)}>{hide ? "Show them" : "Hide them"}</button>
+          {hide ? `${hiddenCount} hidden: you already marked or skipped ${hiddenCount === 1 ? "it" : "them"}.` : "Including titles you marked or skipped."}{" "}
+          <button type="button" className="linkish" aria-pressed={!hide} onClick={() => setHide(!hide)}>{hide ? "Show" : "Hide again"}</button>
         </p>
       )}
       {filtered && <h2>{routing ? <span><span className="spin" />Updating</span> : "Filtered results"}</h2>}
