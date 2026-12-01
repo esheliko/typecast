@@ -161,7 +161,7 @@ test.describe("signed in", () => {
     }
     // Films / Series switch: Series hides the films and keeps the shows.
     await visit(page, "/library", bad);
-    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Series" }).click();
+    await page.getByLabel("Films or series").selectOption("tv");
     await expect(page.getByText("Breaking Bad").first()).toBeVisible();
     await expect(page.locator(".lib-row", { hasText: "The Matrix" })).toHaveCount(0);
   });

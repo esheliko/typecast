@@ -26,7 +26,7 @@ async function nextAfter(id: number, from: Ep): Promise<{ ep: Ep } | { why: "una
  * `known` is the next episode when the caller already has it (a Watch next card); otherwise it is looked up (a read, started on touch/hover/focus so it is usually
  * done by the time of the tap), so a list of rows costs nothing until used. The label says which episode it logs when children are not given.
  */
-export function NextEpButton({ it, known, className = "ep-next", onDone, onFail, children }: { it: Item & { progress?: Ep | null }; known?: Ep | null; className?: string; onDone?: (ep: Ep) => void; onFail?: () => void; children?: React.ReactNode }) {
+export function NextEpButton({ it, known, className = "ep-log", onDone, onFail, children }: { it: Item & { progress?: Ep | null }; known?: Ep | null; className?: string; onDone?: (ep: Ep) => void; onFail?: () => void; children?: React.ReactNode }) {
   const lib = useLib();
   const [busy, setBusy] = useState(false);
   const live = useRef(false);
@@ -69,5 +69,5 @@ export function NextEpButton({ it, known, className = "ep-next", onDone, onFail,
     }
     finally { live.current = false; setBusy(false); }
   };
-  return <button type="button" className={className} disabled={busy} aria-busy={busy} onClick={run} onPointerDown={warm} onFocus={warm} onMouseEnter={warm} aria-label={`Mark the next episode of ${it.title} watched`}>{children ?? "Next ✓"}</button>;
+  return <button type="button" className={className} disabled={busy} aria-busy={busy} onClick={run} onPointerDown={warm} onFocus={warm} onMouseEnter={warm} aria-label={`Mark the next episode of ${it.title} watched`}><span>{children ?? "Next"}</span><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>;
 }

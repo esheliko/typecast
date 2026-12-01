@@ -1709,8 +1709,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .upnext-w { font-size: 12px; }
 .upnext-len, .upnext-badge, .upnext-svc { font-size: 12px; }
 .upnext-badge { line-height: 1.4; }
-.upnext-next { margin-top: 6px; min-height: 36px; justify-content: center; position: relative; padding: 4px 12px; font-size: 13px; }
-.upnext-next::after { content: ""; position: absolute; inset: -4px; }
 .upnext-go { display: inline-block; padding: 2px 10px; }
 @media (min-width: 720px) {
   .upnext-poster { width: 150px; height: 225px; }
@@ -1718,10 +1716,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
   .upnext-t { font-size: 14px; }
   .upnext-strip { gap: 14px; }
 }
-/* One-tap "Next ✓" on a Watching series row: compact to look at, 44px to hit. */
-.ep-next { position: relative; flex: none; min-height: 30px; padding: 0 11px; border-radius: 999px; background: var(--gold-fill); color: var(--on-gold); font: 700 13px/1 var(--sans, system-ui); white-space: nowrap; }
-.ep-next::after { content: ""; position: absolute; inset: -8px -4px; }
-.ep-next:disabled { opacity: .6; cursor: default; }
 /* Long libraries: rows off screen are not laid out or painted until scrolled near. */
 /* Empty states. */
 .lib-empty { margin-top: 20px; padding: 22px 16px; border: 1px dashed var(--line); border-radius: 14px; text-align: center; }
@@ -1784,7 +1778,7 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .lib-meta .pill { flex: none; max-width: 100%; }
 .lib-meta .pill-flip { min-height: 26px; position: relative; }
 .lib-meta .pill-flip::after { content: ""; position: absolute; inset: -9px -4px; }
-.lib-when { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--good); }
+.lib-when { flex: 0 0 auto; white-space: nowrap; font-size: 12px; color: var(--good); }
 .lib-meta .star-rating { flex: none; }
 .lib-meta .star-rating button { min-width: 20px; width: 20px; height: 28px; padding: 0; font-size: 17px; }
 .lib-meta .star-rating button::after { inset: -8px 0; }
@@ -1794,8 +1788,6 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .lib-row .qm.inline .qm-b::after { inset: -7px -3px; }
 .lib-meta .ep-chip { position: relative; min-height: 26px; display: inline-flex; align-items: center; }
 .lib-meta .ep-chip::after { content: ""; position: absolute; inset: -9px -3px; }
-.lib-meta .ep-next { min-height: 26px; padding: 0 10px; }
-.lib-meta .ep-next::after { inset: -9px -3px; }
 .lib-row .gl-b, .lib-row .rel-b { position: absolute; top: 8px; width: 36px; min-width: 36px; height: 36px; padding: 0; justify-content: center; }
 .lib-row .rel-b { right: 8px; }
 .lib-row .gl-b { right: 44px; }
@@ -1861,3 +1853,53 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .search-empty h2 { margin-top: 0; }
 .search-empty ul { margin: 0 0 4px; padding-left: 20px; color: var(--muted); font-size: var(--fs-base, 15px); line-height: 1.5; }
 /* ==== /ux2:shell2 ====*/
+
+/* ==== ux2:filters3 ==== */
+/* Library line 2: sort (flip + select), Films/Series select, Filter button. One line on a phone. */
+.bz-bar.lib-bar { flex-wrap: nowrap; gap: 6px; }
+.lib-bar .sortgrp { flex: 1 1 auto; }
+.lib-bar .sortgrp .pillsel { flex: 1 1 auto; min-width: 0; }
+.lib-bar .sortgrp select { width: 100%; text-overflow: ellipsis; }
+.lib-bar .lib-kind { flex: 0 0 auto; }
+.lib-bar .lib-kind select { padding-right: 0; }
+/* The shared popover trigger (Library + Browse). Hit area from ::after, never from a taller control. */
+.fpop-btn { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 13px/1 var(--sans, system-ui); white-space: nowrap; }
+.fpop-btn::after { content: ""; position: absolute; inset: -6px -3px; }
+.fpop-btn[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--gold-fill); }
+.fpop-btn[data-on] { background: var(--gold-fill); color: var(--on-gold); }
+.fpop-btn svg { flex: none; }
+.fpop-n { min-width: 18px; padding: 2px 5px; border-radius: 999px; background: var(--on-gold); color: var(--gold-fill); font-size: 12px; line-height: 1; text-align: center; }
+.fpop-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fpop-back { position: fixed; inset: 0; z-index: 79; background: rgb(0 0 0 / .5); animation: modal-fade .15s ease-out; touch-action: none; }
+.fpop-panel { position: fixed; z-index: 80; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 36px rgb(0 0 0 / .35); max-height: min(72vh, 640px); outline: none; overscroll-behavior: contain; }
+.fpop-panel.fp-sheet { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 82dvh; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); animation: fpop-up .18s ease-out; }
+@keyframes fpop-up { from { transform: translateY(24px); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .fpop-panel.fp-sheet, .fpop-back { animation: none; } }
+.fpop-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.fpop-head strong { font: 700 16px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; }
+.fpop-acts { display: inline-flex; align-items: center; gap: 14px; }
+.fpop-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 16px; }
+.fp-field { display: grid; gap: 6px; margin: 0 0 14px; }
+.fp-field:last-child { margin-bottom: 0; }
+.fp-field > label, .fp-l { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.fp-field select { width: 100%; padding: 9px 12px; font-size: 16px; }
+.fp-field .chips .chip { position: relative; }
+/* Browse's panel lives in the popover: no card, no margin of its own. */
+.filters.in-pop { margin-top: 0; }
+/* Active-filter chips: only present when something is on. */
+.chips.scroll.lib-active { margin: 6px -16px 0; padding-bottom: 2px; }
+.chip.sm.lib-x { display: inline-flex; align-items: center; gap: 6px; position: relative; padding: 5px 10px; font-size: 13px; margin-left: 0; }
+.lib-x::after { content: ""; position: absolute; inset: -6px -3px; }
+/* A horizontal chip row never scrolls vertically (no rubber-band stretch inside its own box). */
+.chips.scroll, .strip, .recent-list, .upnext-strip, .ep-seasons, .ask-cards, .wx-recent-row, .wx-trail, .wx-lbstrip, .gl-tabs { overflow-y: hidden; }
+/* Row date: just "Nov 2025" (the green and the check already say Watched); hidden when the row is too narrow, never clipped. */
+.lib-row { container: libro / inline-size; }
+@container libro (max-width: 249px) { .lib-when { display: none; } }
+/* The episode log button: same font, height and radius as the S2 E7 chip, gold because it acts; the check is an icon like the quick marks. */
+.ep-log { position: relative; flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; background: var(--gold-fill); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.ep-log svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ep-log::after { content: ""; position: absolute; inset: -9px -4px; }
+.ep-log:disabled { opacity: .6; cursor: default; }
+.ep-log:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.upnext-next { margin: 10px 0 0; align-self: flex-start; }
+/* ==== /ux2:filters3 ==== */
