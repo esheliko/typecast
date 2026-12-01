@@ -1947,12 +1947,13 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
   .upnext-mine { padding: 0 12px; min-height: 36px; font-size: 14px; }
   .upnext-restore { flex: none; }
 }
-/* Poster-grid quick marks: stacked in a column on phones, 6px between the visuals, hit areas that never touch. */
+/* Poster-grid quick marks on phones: the same bottom row as before (no column over the poster art), 24px visuals with 8px between them,
+   hit areas 44px tall that grow up off the poster edge and never reach a neighbour (3px each side < half the gap). */
 @media (max-width: 559px) {
-  .grid .qm.over { flex-direction: column; gap: 6px; }
+  .grid .qm.over { flex-direction: row; gap: 8px; }
   .grid .qm-b { width: 24px; height: 24px; }
   .grid .qm-b svg { width: 14px; height: 14px; }
-  .grid .qm-b::after { inset: -2px -10px; }
+  .grid .qm-b::after { inset: -16px -3px -4px; }
 }
 /* Toasts clear the controls: above the Now playing bar, and above the "checking" chip on /watching. */
 body:has(.wbar) .toast-slot { bottom: calc(164px + env(safe-area-inset-bottom, 0px)); }
