@@ -36,3 +36,11 @@ test("Hebrew letters are noticed", () => {
   assert.equal(parseQuery("ינשוף", 2026).hebrew, true);
   assert.equal(parseQuery("owl", 2026).hebrew, false);
 });
+
+test("a season with no episode keeps the series words", () => {
+  assert.deepEqual(parseQuery("breaking bad s2", 2026), { text: "breaking bad", season: 2, hebrew: false });
+  assert.equal(parseQuery("game of thrones season 2", 2026).text, "game of thrones");
+  assert.equal(parseQuery("game of thrones season 2", 2026).season, 2);
+  assert.equal(parseQuery("severance s02e04", 2026).season, undefined);
+  assert.equal(parseQuery("s2", 2026).season, undefined);
+});

@@ -93,10 +93,10 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   const lay = useMemo(() => (hits ? layoutSearch(fix ?? qt, hits, (k) => getRef.current(k), pq.year) : null), [hits, fix, qt, pq.year]);
   // An episode code: the series (the top result when it is one, else the best series found) leads and its row opens that episode.
   const epHit = useMemo(() => {
-    if (!pq.ep || !lay) return null;
+    if (!(pq.ep || pq.season) || !lay) return null;
     const isTv = (h: SearchHit | null | undefined): h is TitleHit => h?.kind === "title" && h.type === "tv";
     return isTv(lay.top) ? lay.top : lay.titles.find(isTv) ?? lay.folded.find(isTv) ?? null;
-  }, [pq.ep, lay]);
+  }, [pq.ep, pq.season, lay]);
   const top = epHit ?? lay?.top ?? null;
   const alsoHit = epHit && lay?.top && lay.top !== epHit ? lay.top : lay?.also ?? null;
   const shownColls = useMemo(() => pickCollections(colls, lay, (k) => getRef.current(k)), [colls, lay]);
@@ -115,11 +115,11 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   // No separator, no clear title or person ("sheldon penny", "ted mosby", "nolan harper lucy tim"): maybe characters of one show.
   const charText = useMemo(() => {
     const n = qt.split(/\s+/).length;
-    if (pair || !lay || n < 2 || n > 6 || pq.ep || pq.year) return null;
+    if (pair || !lay || n < 2 || n > 6 || pq.ep || pq.season || pq.year) return null;
     // A clear title or person that is most of what was typed ("tom hanks", "tom hanks movies") is the answer; one that is only a part of it ("nolan harper" in "nolan harper lucy tim") is not.
     const named = top ? norm(top.kind === "person" ? top.name : top.title).split(" ").length : 0;
     return named * 2 > n ? null : qt;
-  }, [qt, pq.ep, pq.year, pair, lay, top]);
+  }, [qt, pq.ep, pq.season, pq.year, pair, lay, top]);
   const known = useMemo(() => (top?.kind === "person" ? youKnowFrom(top, (k) => getRef.current(k)) : []), [top]);
 
   const links = useCallback(() => Array.from(box.current?.querySelectorAll<HTMLAnchorElement>('a[href^="/title/"]:not([tabindex="-1"]), a[href^="/person/"]') ?? []), []);
@@ -194,7 +194,7 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
               {top && (
                 <>
                   <h2>Top result</h2>
-                  <TopRow hit={top} known={known} ep={top === epHit ? pq.ep : undefined} />
+                  <TopRow hit={top} known={known} ep={top === epHit ? pq.ep : undefined} season={top === epHit ? pq.season : undefined} />
                 </>
               )}
               {alsoHit && (
@@ -248,7 +248,7 @@ function PeopleStrip({ people }: { people: PersonHit[] }) {
 }
 
 /** One plain row for the best match: a person (with what you know them from) or a title (with its quick marks). */
-function TopRow({ hit, known, ep }: { hit: SearchHit; known: string[]; ep?: { s: number; e: number } }) {
+function TopRow({ hit, known, ep, season }: { hit: SearchHit; known: string[]; ep?: { s: number; e: number }; season?: number }) {
   if (hit.kind === "person") {
     return (
       <div className="top-row" data-top="">
@@ -273,6 +273,7 @@ function TopRow({ hit, known, ep }: { hit: SearchHit; known: string[]; ep?: { s:
           <span className="nm" title={t.title}>{t.title}</span>
           <span className="row-sub">{[t.type === "tv" ? "Series" : "Film", t.year || "TBA"].join(" · ")}<ImdbRate k={t.key} lead=" · " /></span>
           {ep && <span className="row-sub know">Opens season {ep.s}, episode {ep.e}</span>}
+          {!ep && season && <span className="row-sub know">Opens the series (season {season} is in its episode list)</span>}
         </span>
       </TitleLink>
       <QuickMark it={t} variant="inline" />

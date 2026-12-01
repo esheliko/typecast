@@ -11,7 +11,7 @@ export default function JumpNav() {
     <nav className="jump-nav" aria-label="Go to">
       <span className="jump-k" aria-hidden="true">Go to</span>
       <button type="button" onClick={() => go("#episodes")}>Episodes <span aria-hidden="true">↓</span></button>
-      <button type="button" onClick={() => go(".cast-main")}>Cast <span aria-hidden="true">↓</span></button>
+      <button type="button" onClick={() => go("#cast")}>Cast <span aria-hidden="true">↓</span></button>
     </nav>
   );
 }

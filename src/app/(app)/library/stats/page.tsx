@@ -93,7 +93,7 @@ export default async function LibraryStats({ searchParams }: { searchParams: Pro
           <div className="stat-grid three">
             <Stat value={s.watched} label={`Watched, ${when}`} note={`${plural(s.films, "film")} · ${plural(s.series, "series", "series")}`} />
             <Stat value={s.avgRating == null ? "–" : s.avgRating.toFixed(1)} label="Average rating" note={s.rated ? `${plural(s.rated, "rated title")}` : "No ratings yet"} />
-            <Stat value={s.streak && s.streak.weeks > 1 ? plural(s.streak.weeks, "week") : "–"} label="Longest streak" note={s.streak && s.streak.weeks > 1 ? (`${date(s.streak.from)} to ${date(s.streak.to)}`) : "Watch in a few weeks running"} />
+            <Stat value={s.streak && s.streak.weeks > 1 ? <>{s.streak.weeks}<span className="stat-u"> {s.streak.weeks === 1 ? "week" : "weeks"}</span></> : "–"} label="Longest streak" note={s.streak && s.streak.weeks > 1 ? (`${date(s.streak.from)} to ${date(s.streak.to)}`) : "Watch in a few weeks running"} />
           </div>
           {s.watched < FEW && (
             <section className="card stat-few" aria-label="Trends">

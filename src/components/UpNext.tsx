@@ -7,7 +7,7 @@ import Collapse from "./Collapse";
 import { img } from "@/lib/img";
 import { newEpLabel } from "@/lib/new-episode";
 import { bySource, onYourServices, SOURCES, type Pick, type Source } from "@/lib/upnext";
-import { mixed, ofKind, type Kind } from "@/lib/kind";
+import { KINDS, mixed, ofKind, type Kind } from "@/lib/kind";
 import { KindSeg } from "./KindSeg";
 import { useLib } from "./cast/LibState";
 import { ResumeButton } from "./ResumeSheet";
@@ -89,7 +89,7 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
         <button type="button" className="upnext-h" aria-expanded={!closed} aria-label={`Watch next, ${list.length}. ${closed ? "Show" : "Hide"}`} onClick={toggle}>
           <span className="upnext-k">Watch next</span>
           <span className="mono upnext-n">{list.length}</span>
-          {closed && list.length > 0 && <span className="upnext-peek">{list.slice(0, 3).map((p) => p.title).join(" · ")}</span>}
+          {closed && list.length > 0 && <span className="upnext-peek"><span>{list.slice(0, 3).map((p) => p.title).join(" · ")}</span></span>}
           <span className="upnext-caret" aria-hidden="true">›</span>
         </button>
       </div>
@@ -97,6 +97,11 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
       <div className="upnext-tools">
         {(kind !== "all" || mixed(base)) && <div className="upnext-kind"><KindSeg value={kind} onChange={chooseKind} label="Films or series" /></div>}
         <div className="seg upnext-src" role="group" aria-label="Show picks from">{SOURCES.map(([k, text]) => <button key={k} type="button" aria-pressed={src === k} onClick={() => chooseSrc(k)}>{text}</button>)}</div>
+        {/* Phones: the same two choices as compact menus so the whole row is one line (the segmented switches above are hidden there). */}
+        {(kind !== "all" || mixed(base)) && <label className="upnext-sel upnext-kind-sel"><span className="sr-only">Films or series</span>
+          <select value={kind} onChange={(e) => chooseKind(e.target.value as Kind)}>{KINDS.map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select></label>}
+        <label className="upnext-sel upnext-src-sel"><span className="sr-only">Show picks from</span>
+          <select value={src} onChange={(e) => chooseSrc(e.target.value as Source)}>{SOURCES.map(([k, text]) => <option key={k} value={k}>{k === "both" ? "All picks" : text}</option>)}</select></label>
         {canFilter && <button type="button" className="chip upnext-mine" aria-pressed={mine} onClick={toggleMine} title="Only what you can stream tonight on the services you picked in Settings">On my services</button>}
         {hidden > 0 && <button type="button" className="upnext-restore" onClick={restore}>{hidden} hidden · bring back</button>}
       </div>

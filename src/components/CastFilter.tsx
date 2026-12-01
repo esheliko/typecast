@@ -20,7 +20,7 @@ export default function CastFilter({ children, total }: { children: React.ReactN
   }, [q, tick]);
   return (
     <div ref={box}>
-      <input type="search" aria-label="Find an actor or character" placeholder={total ? `Find anyone of all ${total} who appeared` : "Find an actor or character"} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
+      <input type="search" aria-label="Find an actor or character" placeholder={total ? `Find one of ${total}` : "Find an actor or character"} onChange={(e) => setQ(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
       <Query.Provider value={ctx}>{children}</Query.Provider>
     </div>
   );

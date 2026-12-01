@@ -29,9 +29,13 @@ export function WhoStart({ pickUp = [] }: { pickUp?: ResumeCard[] }) {
   return (
     <div className="wx wx-start">
       <div className="wx-startbox">
-        <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Now playing</span>
+        <div className="wx-startbar">
+          <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Now playing</span>
+          <Link className="back wx-close wx-startx" href="/" aria-label="Back to Typecast"><span aria-hidden="true">&#215;</span></Link>
+        </div>
         <h1 className="wx-startt">What are you watching?</h1>
-        <p className="muted wx-starts">Pick it and see who is on screen and where you know them from, only up to the episode you are on, so nothing is spoiled.</p>
+        <input ref={input} type="search" value={q} onChange={(ev) => setQ(ev.target.value)} aria-label="Search for a film or series" placeholder="Search a film or series…" autoComplete="off" />
+        {!hits && <p className="muted wx-starts">See who is on screen, spoiler-free up to your episode.</p>}
         {pickUp.length > 0 && (
           <section className="wx-resume" aria-label="Pick up where you left off">
             <h2 className="wx-resumet">Pick up where you left off</h2>
@@ -47,7 +51,6 @@ export function WhoStart({ pickUp = [] }: { pickUp?: ResumeCard[] }) {
             </ul>
           </section>
         )}
-        <input ref={input} type="search" value={q} onChange={(ev) => setQ(ev.target.value)} aria-label="Search for a film or series" placeholder="Search a film or series…" autoComplete="off" />
         {err && <p className="small muted" role="alert">Couldn&rsquo;t search just now.</p>}
         {hits && !titles.length && !err && <p className="small muted">Nothing found.</p>}
         <ul className="wx-startlist">

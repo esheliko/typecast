@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
   const lang = pq.hebrew ? "he-IL" : undefined;
   try {
     const [hits, collections] = await Promise.all([
-      search(text, kind, { year: pq.year, lang, raw: pq.year || pq.ep ? q : undefined }),
+      search(text, kind, { year: pq.year, lang, raw: pq.year || pq.ep || pq.season ? q : undefined }),
       kind === "all" && !lang && req.nextUrl.searchParams.get("sides") !== "1" ? searchCollections(text).catch(() => []) : Promise.resolve([]),
     ]);
     // Only when nothing matches well: ask for a spelling fix, and use it only if it gives a clear answer. `exact=1` is "search for what I typed".

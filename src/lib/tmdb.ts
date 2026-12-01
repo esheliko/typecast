@@ -183,10 +183,10 @@ function member(type: MediaType, c: any): CastMember {
   if (type !== "tv") return { id: c.id, name: c.name, photo: c.profile_path ?? null, role: c.character ?? "" };
   const sorted: any[] = [...(c.roles ?? [])].sort((a, b) => (b.episode_count ?? 0) - (a.episode_count ?? 0));
   // "Joel Miller" and "Joel Miller (uncredited)" are one part.
-  const names = [...new Set(sorted.map((r) => String(r.character ?? "").replace(/\s*\((uncredited|archive footage)\)\s*$/i, "").trim()).filter(Boolean))];
+  const names = [...new Set(sorted.map((r) => String(r.character ?? "").replace(/\s*\((uncredited|archive footage)\)\s*$/i, "").trim()).filter((n) => n.replace(/\([^)]*\)/g, "").trim()))];
   return {
     id: c.id, name: c.name, photo: c.profile_path ?? null,
-    role: names.slice(0, 2).join(" / ") + (names.length > 2 ? ` +${names.length - 2}` : ""),
+    role: names.slice(0, 2).join(" / ") + (names.length > 2 ? ` +${names.length - 2} more` : ""),
     eps: c.total_episode_count ?? undefined,
     credits: (c.roles ?? []).map((r: any) => r.credit_id).filter(Boolean).slice(0, 6),
   };

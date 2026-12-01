@@ -45,7 +45,7 @@ export default function Upcoming({ entries: all, picks = [], today: serverToday,
         <button type="button" className="upnext-h" aria-expanded={open} aria-label={`Upcoming, ${live.length}. ${open ? "Hide" : "Show"}`} onClick={toggle}>
           <span className="upnext-k">Upcoming</span>
           {live.length > 0 && <span className="mono upnext-n">{live.length}</span>}
-          {!open && <span className="upnext-peek">{peek.title} · {countdown(peek, today)}</span>}
+          {!open && <span className="upnext-peek"><span>{peek.title} · {countdown(peek, today)}</span></span>}
           <span className="upnext-caret" aria-hidden="true">›</span>
         </button>
       </div>

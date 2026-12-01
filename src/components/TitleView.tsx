@@ -122,7 +122,7 @@ function CastBlock({ part, t, lib, people, first, last, pending, hold }: CastPro
     <>
       {shown.length > 0 && (
         <>
-          <h2>{DETAIL_LABEL[part]}</h2>
+          <h2 id={part === "cast_main" ? "cast" : undefined}>{DETAIL_LABEL[part]}</h2>
           {first && !pending && known > 0 && <p className="cast-know" role="status">You know {known} of these {known === 1 ? "actor" : "actors"} from your library</p>}
           {first && <p className="small" style={{ margin: "-4px 0 10px" }}><Link href={`/?view=connect&t=${t.key}`} prefetch={false}>Compare this cast with another title</Link></p>}
           <div className={`card pad${part === "cast_main" ? " cast-main" : ""}`}>{shown.length > CAST_HEAD || extras.length ? <CastFilter total={extras.length ? total : undefined}>{list}</CastFilter> : list}</div>

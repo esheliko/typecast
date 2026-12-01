@@ -8,6 +8,8 @@ export interface ParsedQuery {
   text: string;
   year?: number;
   ep?: { s: number; e: number };
+  /** A season with no episode ("breaking bad s2", "game of thrones season 2"): the title is the series. */
+  season?: number;
   /** The text has Hebrew letters: search TMDB in Hebrew. */
   hebrew: boolean;
 }
@@ -19,6 +21,7 @@ const EP_CODES = [
   /(?:^|\s)(\d{1,2})x(\d{1,3})(?=\s|$)/i,
   /(?:^|\s)season\s*(\d{1,2})[\s,]*(?:episode|ep)\s*(\d{1,3})(?=\s|$)/i,
 ];
+const SEASON = /(?:^|\s)(?:s|season\s*)(\d{1,2})$/i;
 const YEAR = /(?:^|\s)\(?((?:19|20)\d{2})\)?$/;
 
 /** `thisYear` is injectable for tests; a year later than next year is a title ("Blade Runner 2049"), not a release year. */
@@ -32,6 +35,11 @@ export function parseQuery(raw: string, thisYear = new Date().getFullYear()): Pa
     const rest = text.replace(re, " ").trim().replace(/\s+/g, " ");
     if (s > 0 && e > 0 && rest.length >= 2) { out.ep = { s, e }; text = rest; }
     break;
+  }
+  if (!out.ep) {
+    const m = SEASON.exec(text);
+    const rest = m ? text.slice(0, m.index).trim() : "";
+    if (m && Number(m[1]) > 0 && rest.length >= 2) { out.season = Number(m[1]); text = rest; }
   }
   const y = YEAR.exec(text);
   if (y) {
