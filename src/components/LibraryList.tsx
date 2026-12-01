@@ -18,12 +18,11 @@ import { stoppedLabel, stoppedPct } from "@/lib/film-resume";
 import { typeLabel } from "@/lib/img";
 import { setRating } from "@/app/actions";
 import { PRIORITY_LABEL, STATUS_LABEL, markLabel, type LibItem, type Status } from "@/lib/types";
-import type { RatingFilter } from "@/lib/library-sort";
 import { matchesQuery, watchedMonth } from "@/lib/library-view";
 
 /**
  * What the row says about its status, in the single meta line (nothing the quick marks beside it already say):
- * Watched: "Watched Mar 2025" (plain text); To watch: only a "Must watch" marker (tap to flip to Some day); Watching film / Partly watched: the label (tap to flip).
+ * Watched: "Mar 2025" in green (plain text; hidden when the row is too narrow, never clipped); To watch: only a "Must watch" marker (tap to flip to Some day); Watching film / Partly watched: the label (tap to flip).
  * A Watching series with a saved place says it with the episode chip instead, so no second chip.
  */
 function RowStatus({ it, hasChip }: { it: LibItem; hasChip: boolean }) {
@@ -32,7 +31,7 @@ function RowStatus({ it, hasChip }: { it: LibItem; hasChip: boolean }) {
   if (!m) return null;
   if (m.status === "watched") {
     const d = watchedMonth(it.watchedAt);
-    return <span className="lib-when">{d ? `Watched ${d}` : "Watched"}</span>;
+    return <span className="lib-when" title={d ? `Watched ${d}` : "Watched"}>{d ?? "Watched"}</span>;
   }
   if (m.status === "watching" && hasChip) return null;
   const must = m.status === "watchlist" && m.priority === "must";
@@ -49,7 +48,7 @@ function RowStatus({ it, hasChip }: { it: LibItem; hasChip: boolean }) {
 
 /**
  * The saved place of a Watching / Partly watched series as ONE chip ("S4 E16"), which opens the title popup at that episode (a link: no write, no TMDB call).
- * A Watching series also gets the labelled next button ("E17 ✓"): one tap logs that episode.
+ * A Watching series also gets the labelled next button ("E17" + check icon): one tap logs that episode.
  */
 function RowEpisode({ it, prog }: { it: LibItem; prog: { s: number; e: number } }) {
   const { get } = useLib();
@@ -57,7 +56,7 @@ function RowEpisode({ it, prog }: { it: LibItem; prog: { s: number; e: number } 
   return (
     <>
       <TitleLink className="pill ep-chip" k={it.key} it={it} ep={prog} title="Open this episode" aria-label={`Season ${prog.s} episode ${prog.e}. Open the episode list`}>S{prog.s} E{prog.e}</TitleLink>
-      {m?.status === "watching" && <NextEpButton it={it}>{`E${prog.e + 1} ✓`}</NextEpButton>}
+      {m?.status === "watching" && <NextEpButton it={it}>{`E${prog.e + 1}`}</NextEpButton>}
     </>
   );
 }
@@ -148,9 +147,9 @@ const TAB_EMPTY: Record<Status, { line: string; cta: string }> = {
   watched: { line: "Nothing logged as watched yet. Tap the check on a title to log it and rate it with stars.", cta: "Find a title you have seen" },
 };
 
-function EmptyList({ filter, rating, kind, onAll, onAnyRating }: { filter: Status | "all"; rating: RatingFilter; kind: "all" | "movie" | "tv"; onAll?: () => void; onAnyRating?: () => void }) {
-  if (rating !== "any") {
-    return <div className="lib-empty"><p className="lib-empty-t">No titles match that rating filter.</p>{onAnyRating && <div className="lib-empty-a"><button type="button" className="btn" onClick={onAnyRating}>Show any rating</button></div>}</div>;
+function EmptyList({ filter, filtered, kind, onAll, onClearFilters }: { filter: Status | "all"; filtered: boolean; kind: "all" | "movie" | "tv"; onAll?: () => void; onClearFilters?: () => void }) {
+  if (filtered) {
+    return <div className="lib-empty"><p className="lib-empty-t">No titles match those filters.</p>{onClearFilters && <div className="lib-empty-a"><button type="button" className="btn" onClick={onClearFilters}>Clear filters</button></div>}</div>;
   }
   const tab = filter === "all" ? null : TAB_EMPTY[filter];
   const what = kind === "movie" ? "films" : kind === "tv" ? "series" : "titles";
@@ -166,7 +165,7 @@ function EmptyList({ filter, rating, kind, onAll, onAnyRating }: { filter: Statu
   );
 }
 
-export default memo(function LibraryList({ items, filter = "all", rating = "any", kind = "all", onAll, onAnyRating }: { items: LibItem[]; filter?: Status | "all"; rating?: RatingFilter; kind?: "all" | "movie" | "tv"; onAll?: () => void; onAnyRating?: () => void }) {
+export default memo(function LibraryList({ items, filter = "all", filtered = false, kind = "all", onAll, onClearFilters }: { items: LibItem[]; filter?: Status | "all"; filtered?: boolean; kind?: "all" | "movie" | "tv"; onAll?: () => void; onClearFilters?: () => void }) {
   const [q, setQ] = useState("");
   const list = items.filter((l) => matchesQuery(l, q));
   return (
@@ -175,7 +174,7 @@ export default memo(function LibraryList({ items, filter = "all", rating = "any"
       {list.length > 0 && <p className="muted mono lib-count" aria-live="polite" style={{ margin: "10px 2px 0", fontSize: 13 }}>{list.length} {list.length === 1 ? "title" : "titles"}</p>}
       {list.length === 0 ? (q.trim()
         ? <p className="muted" style={{ marginTop: 20 }}>Nothing in this list matches “{q.trim()}”. <button type="button" className="linkish" onClick={() => setQ("")}>Clear the filter</button></p>
-        : <EmptyList filter={filter} rating={rating} kind={kind} onAll={onAll} onAnyRating={onAnyRating} />) : (
+        : <EmptyList filter={filter} filtered={filtered} kind={kind} onAll={onAll} onClearFilters={onClearFilters} />) : (
         <div className="card" style={{ marginTop: 14 }}><ul className="rows">
           {list.map((l) => <LibRow key={l.key} l={l} />)}
         </ul></div>

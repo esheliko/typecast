@@ -15,6 +15,7 @@ import { dayOf } from "@/lib/upcoming";
 import { tzOf } from "@/lib/today";
 import { isSort, isRatingFilter } from "@/lib/library-sort";
 import { isKind } from "@/lib/kind";
+import { cleanDecade, cleanYear } from "@/lib/library-view";
 import { SuggestionRows } from "@/components/cast/CreditList";
 import { currentUid, getLibrary, getProfile } from "@/lib/library";
 import { getTitle } from "@/lib/tmdb";
@@ -87,8 +88,8 @@ async function UpcomingFromList({ lib, prefs }: { lib: LibItem[]; prefs: UiPrefs
   }
 }
 
-export default async function Library({ searchParams }: { searchParams: Promise<{ f?: string; s?: string; k?: string; r?: string; u?: string; rt?: string }> }) {
-  const { f, s, k, r, u, rt } = await searchParams;
+export default async function Library({ searchParams }: { searchParams: Promise<{ f?: string; s?: string; k?: string; r?: string; u?: string; rt?: string; m?: string; n?: string; wy?: string; dc?: string }> }) {
+  const { f, s, k, r, u, rt, m, n, wy, dc } = await searchParams;
   let lib: LibItem[];
   try { lib = await getLibrary(); }
   catch (e) {
@@ -116,7 +117,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
             </ol>
           </div>
         </div>
-      ) : <><div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div><LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={r === "1"} initialRating={isRatingFilter(rt) ? rt : u === "1" ? "none" : "any"}
+      ) : <><div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div><LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={r === "1"} initialRating={isRatingFilter(rt) ? rt : u === "1" ? "none" : "any"} initialFilters={{ must: m === "1", note: n === "1", watchedYear: cleanYear(wy), decade: cleanDecade(dc) }}
         top={<div className="lib-top">
           <Suspense fallback={<UpNext picks={quickPicks(lib)} services="pending" prefs={prefs} />}><WatchNext lib={lib} prefs={prefs} /></Suspense>
           <Suspense fallback={hasUpcomingCandidates(lib) || lib.length >= 3 ? <UpcomingSkeleton open={prefs.upOpen && prefs.unClosed} /> : null}><UpcomingFromList lib={lib} prefs={prefs} /></Suspense>

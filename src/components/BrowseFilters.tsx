@@ -28,7 +28,7 @@ export default function BrowseFilters({ q, genres, canFilterMine, active, pendin
   const decadeOn = (d: (typeof DECADES)[number]) => q.from === d.from && q.to === d.to;
 
   return (
-    <section className="card pad filters" aria-busy={pending} aria-label="Browse filters">
+    <div className="filters in-pop" aria-busy={pending}>
       {pending && <span className="small muted fbusy"><span className="spin" />Updating</span>}
       <div className="frow">
         <button type="button" className="chip" aria-expanded={gOpen} aria-pressed={q.genres.length > 0} onClick={() => setGOpen(!gOpen)}>
@@ -80,6 +80,6 @@ export default function BrowseFilters({ q, genres, canFilterMine, active, pendin
         {canFilterMine && <button type="button" className="chip" aria-pressed={q.mine} onClick={() => go({ mine: !q.mine })}>On my streaming services</button>}
         {active && <button type="button" className="chip" onClick={() => onChange({ ...EMPTY, type: q.type })}>Clear all</button>}
       </div>
-    </section>
+    </div>
   );
 }
