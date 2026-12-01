@@ -29,8 +29,8 @@ export function WhoStart({ pickUp = [] }: { pickUp?: ResumeCard[] }) {
   return (
     <div className="wx wx-start">
       <div className="wx-startbox">
-        <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Who&rsquo;s that?</span>
-        <h1 className="wx-startt">Who&rsquo;s on screen?</h1>
+        <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Now playing</span>
+        <h1 className="wx-startt">What are you watching?</h1>
         <p className="muted wx-starts">Pick it and see who is on screen and where you know them from, only up to the episode you are on, so nothing is spoiled.</p>
         {pickUp.length > 0 && (
           <section className="wx-resume" aria-label="Pick up where you left off">

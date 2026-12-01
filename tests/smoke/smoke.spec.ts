@@ -260,7 +260,7 @@ test.describe("signed in", () => {
     expect(await block.getByRole("link").count()).toBeLessThanOrEqual(6);
     await card.click();
     await page.waitForURL(/\/watching\?k=tv-1396&s=2&e=4/, { timeout: 30_000 });
-    const main = page.getByRole("main", { name: /On screen: Breaking Bad/ });
+    const main = page.getByRole("main", { name: /Now playing: Breaking Bad/ });
     await expect(main.getByRole("button", { name: /^Where you are: S\d · E4/ })).toBeVisible({ timeout: 30_000 });
     await healthy(page, bad);
   });
@@ -272,7 +272,7 @@ test.describe("signed in", () => {
     await visit(page, "/title/tv/1396?full=1", bad);
     await page.getByRole("button", { name: /watching this now/ }).click();
     await page.waitForURL(/\/watching/, { timeout: 30_000 });
-    const main = page.getByRole("main", { name: /On screen: Breaking Bad/ });
+    const main = page.getByRole("main", { name: /Now playing: Breaking Bad/ });
     await expect(main).toBeVisible({ timeout: 30_000 });
     // Starts at the episode after the seeded progress (watched up to S2 E3): S2 E4; the regulars are listed.
     await expect(main.getByRole("button", { name: /^Where you are: S2 / })).toBeVisible();
@@ -284,14 +284,14 @@ test.describe("signed in", () => {
     await next.click();
     await expect(main.getByRole("button", { name: /^Where you are: S\d · E5/ })).toBeVisible();
     await visit(page, "/library", bad);
-    const bar = page.getByRole("region", { name: "On screen" });
+    const bar = page.getByRole("region", { name: "Now playing" });
     await expect(bar).toContainText("S2 E5");
     await expect(bar.getByText(/Who.s that/)).toHaveCount(0);
     await bar.getByRole("link").click();
     await page.waitForURL(/\/watching/, { timeout: 30_000 });
     await page.getByRole("button", { name: "End this watch" }).click({ timeout: 30_000 });
     await page.getByRole("button", { name: "Stop watching" }).click();
-    await expect(page.getByRole("region", { name: "On screen" })).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByRole("region", { name: "Now playing" })).toHaveCount(0, { timeout: 30_000 });
     expect((await page.request.get("/api/ask")).status()).toBe(405);
     await healthy(page, bad);
     // Next marked S2 E4 watched in the library (the title is Watching there): put the seeded progress back.

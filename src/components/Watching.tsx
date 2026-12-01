@@ -123,17 +123,17 @@ function useNow() {
   return now;
 }
 
-/** Header entry to /watching ("Who's that?": who is on screen right now; library status "Watching" keeps its own name), always there (a watch or not). Quiet pill; the live dot shows only while a watch is on. */
+/** Header entry to /watching ("Now playing": the page you open while you watch something; library status "Watching" keeps its own name), always there (a watch or not). Quiet pill; the live dot shows only while a watch is on. */
 export function WatchingLink() {
   const c = useWatchControl();
   const path = usePathname();
   const on = path.startsWith("/watching");
   return (
-    <Link className="wlink" href="/watching" prefetch={false} aria-current={on ? "page" : undefined} aria-label={c?.watch ? "Who's that? (a watch is on)" : "Who's that?"}>
+    <Link className="wlink" href="/watching" prefetch={false} aria-current={on ? "page" : undefined} aria-label={c?.watch ? "Now playing (a watch is on)" : "Now playing"}>
       {c?.watch ? <span className="live-dot" aria-hidden="true" /> : (
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
       )}
-      <span>Who&rsquo;s that?</span>
+      <span>Now playing</span>
     </Link>
   );
 }
@@ -141,12 +141,12 @@ export function WatchingLink() {
 function WatchBar({ w }: { w: Watch }) {
   const now = useNow();
   return (
-    <div className="wbar" role="region" aria-label="On screen">
+    <div className="wbar" role="region" aria-label="Now playing">
       <Link className="wbar-in" href="/watching">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {w.poster ? <img src={img(w.poster, "w92")} alt="" /> : <span className="wbar-ph" />}
         <span className="wbar-t">
-          <span className="wbar-k"><span className="live-dot" aria-hidden="true" />On screen</span>
+          <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Now playing</span>
           <b>{w.title}</b>
           <span className="small muted">{whereLabel(w, now)}</span>
         </span>
@@ -164,7 +164,7 @@ export function WatchButton({ it, runtime, progress, seasons }: { it: Item; runt
   return (
     <div className="wbtn-row">
       {mine ? (
-        <Link className="btn gold" href="/watching"><span className="live-dot" aria-hidden="true" />Open Who&rsquo;s that?</Link>
+        <Link className="btn gold" href="/watching"><span className="live-dot" aria-hidden="true" />Open Now playing</Link>
       ) : (
         <button type="button" className="btn" onClick={() => c.start(it, runtime, continuePlace(progress, seasons))}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></svg>

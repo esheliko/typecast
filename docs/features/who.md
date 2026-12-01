@@ -1,6 +1,6 @@
 # /watching: Watching now (was the /who preview)
 
-> Name: **Who's that?** (header pill, Browse tab, page eyebrow and title; start headline "Who's on screen?"; the bar on other pages says "On screen").
+> **Naming (pass 3, owner):** the live page is **Now playing**: header pill, page eyebrow, `<title>`, the bar on other pages and the title-page button ("Open Now playing"). It is the page you open while you watch something. **Who's that?** is only the Browse tab that finds an actor by title and part (Search), a different tool. The start headline is "What are you watching?". Library status "Watching" keeps its name.
 >
 > This is now the only design: the old sheet was removed (see `docs/features/watching-now.md`). `/who` redirects to `/watching`. Same auth as everything else.
 
