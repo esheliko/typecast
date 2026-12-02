@@ -171,6 +171,7 @@ test("a continue card says Next: and carries the Continue link; caught up has no
   assert.equal(p.kind, "continue");
   assert.equal(p.why, "S2 E4 · out now"); // was "Next: S2 E4": a continue card whose episode is out now says so
   assert.equal(p.go, `/watching?k=${s.key.replace(":", "-")}&s=2&e=4`);
+  assert.deepEqual(p.next, { s: 2, e: 4 }); // the one-tap "Next" button on the card writes exactly this episode
   const [nf] = rankUpNext([s], ctx());
   assert.equal(nf.why, "After S2 E3");
   const c = lib({ status: "watching", type: "tv", updated: NOW - 2 * DAY, progress: { s: 3, e: 8 } });

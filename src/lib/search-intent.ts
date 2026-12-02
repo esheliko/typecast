@@ -21,7 +21,7 @@ export const CUT = {
   maxTitles: 12, maxTitlesWithPerson: 6, maxPeople: 6,
 };
 
-export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9\u05d0-\u05ea]+/g, " ").trim();
 /** Normalised, without a leading "the / a / an" ("The Matrix" is "matrix"). */
 const core = (s: string) => norm(s).replace(/^(the|a|an) (?=.)/, "");
 
@@ -64,7 +64,8 @@ export interface Layout {
   folded: TitleHit[];
 }
 
-export function layoutSearch(q: string, hits: SearchHit[], lib: LibLookup = () => undefined): Layout {
+/** `year`: a release year typed after the title; a title from that year outranks the same name from another year. */
+export function layoutSearch(q: string, hits: SearchHit[], lib: LibLookup = () => undefined, year?: number): Layout {
   const tokens = norm(q).split(" ").filter(Boolean).length;
   const persons = hits.filter(isPerson).map((h) => ({ h, tier: personTier(q, h.name), pop: h.pop ?? 0 }));
   const titles = hits.filter(isTitle).map((h, i) => ({ h, i, tier: nameTier(q, h.title), pop: h.pop ?? 0, votes: h.votes ?? 0, mark: lib(h.key) }));
@@ -78,11 +79,11 @@ export function layoutSearch(q: string, hits: SearchHit[], lib: LibLookup = () =
   const bestP = named[0];
   const famous = !!bestP && (bestP.pop >= CUT.famousPerson || (bestP.tier === 4 && tokens >= 2));
 
-  const score = (t: { tier: number; pop: number }) => t.tier * 100 + Math.min(Math.log10(1 + t.pop) * 100, 300);
+  const score = (t: { tier: number; pop: number; h?: TitleHit }) => t.tier * 100 + Math.min(Math.log10(1 + t.pop) * 100, 300) + (year && t.h?.year === String(year) ? 150 : 0);
   const big = titles.filter((t) => t.tier >= 3 && (t.pop >= CUT.bigPop || t.votes >= CUT.bigVotes || !!t.mark)).sort((a, b) => score(b) - score(a) || a.i - b.i);
   let bestT = big[0];
   // A title you have marked that matches as well as the best one is the one you mean ("the office" with the UK version on your list).
-  if (bestT) bestT = big.find((t) => t.mark && t.tier >= bestT.tier) ?? bestT;
+  if (bestT) bestT = big.find((t) => t.mark && t.tier >= bestT.tier && (!year || t.h.year === String(year))) ?? bestT;
 
   let intent: Intent = "unclear";
   if (famous && bestT) intent = "mixed"; else if (famous) intent = "person"; else if (bestT) intent = "title";

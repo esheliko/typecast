@@ -7,10 +7,11 @@ import Collapse from "./Collapse";
 import { img } from "@/lib/img";
 import { newEpLabel } from "@/lib/new-episode";
 import { bySource, onYourServices, SOURCES, type Pick, type Source } from "@/lib/upnext";
-import { mixed, ofKind, type Kind } from "@/lib/kind";
+import { KINDS, mixed, ofKind, type Kind } from "@/lib/kind";
 import { KindSeg } from "./KindSeg";
 import { useLib } from "./cast/LibState";
 import { ResumeButton } from "./ResumeSheet";
+import { NextEpButton } from "./NextEp";
 
 const SHOW = 16;
 const SNOOZE_KEY = "typecast:upnext-snoozed";
@@ -43,6 +44,7 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
   const [mineOnly, setMineOnly] = useState(prefs.unMine);
   const [src, setSrc] = useState<Source>(prefs.unSrc);
   const [snoozed, setSnoozed] = useState<Snoozed>({});
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set()); // "Next ✓" done here: the card says so until the server data catches up
   const [moved, setMoved] = useState<ReadonlySet<string>>(new Set()); // "Move to Partly watched" done here: hidden until the server data catches up
   const { mark } = useLib();
   // Only one of Watch next / Upcoming is open at a time: opening the other closes this one.
@@ -92,8 +94,13 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
       </div>
       <Collapse open={!closed}>
       <div className="upnext-tools">
-        {(kind !== "all" || mixed(base)) && <div className="upnext-kind"><KindSeg value={kind} onChange={chooseKind} label="Films or series" /></div>}
+        {(kind !== "all" || mixed(base)) && <div className="upnext-kind"><KindSeg value={kind} onChange={chooseKind} label="Watch next: films or series" /></div>}
         <div className="seg upnext-src" role="group" aria-label="Show picks from">{SOURCES.map(([k, text]) => <button key={k} type="button" aria-pressed={src === k} onClick={() => chooseSrc(k)}>{text}</button>)}</div>
+        {/* Phones: the same two choices as compact menus so the whole row is one line (the segmented switches above are hidden there). */}
+        {(kind !== "all" || mixed(base)) && <label className="upnext-sel upnext-kind-sel"><span className="sr-only">Watch next: films or series</span>
+          <select value={kind} onChange={(e) => chooseKind(e.target.value as Kind)}>{KINDS.map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select></label>}
+        <label className="upnext-sel upnext-src-sel"><span className="sr-only">Show picks from</span>
+          <select value={src} onChange={(e) => chooseSrc(e.target.value as Source)}>{SOURCES.map(([k, text]) => <option key={k} value={k}>{k === "both" ? "All picks" : text}</option>)}</select></label>
         {canFilter && <button type="button" className="chip upnext-mine" aria-pressed={mine} onClick={toggleMine} title="Only what you can stream tonight on the services you picked in Settings">On my services</button>}
         {hidden > 0 && <button type="button" className="upnext-restore" onClick={restore}>{hidden} hidden · bring back</button>}
       </div>
@@ -117,8 +124,11 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
                 {!p.go && p.length && <span className="mono upnext-len">{p.length}</span>}
               </TitleLink>
               {/* A continue card: the text line sits outside the popup link so it can hold a second link (never an anchor inside an anchor). Same one or two lines. */}
-              {p.go && <span className="upnext-w">{p.why} <Link className="upnext-go" href={p.go}>{p.cta ?? "Continue"}</Link></span>}
-              {p.go && p.length && <span className="mono upnext-len">{p.length}</span>}
+              {p.go && <span className="upnext-w">{ticked.has(p.key) ? "Marked watched ✓" : <>{p.why} <Link className="upnext-go" href={p.go}>{p.cta ?? "Continue"}</Link></>}</span>}
+              {p.go && <span className="upnext-act">
+                {p.next && !ticked.has(p.key) && <NextEpButton it={p} known={p.next} className="ep-log upnext-next" onDone={() => setTicked((t) => new Set(t).add(p.key))} onFail={() => setTicked((t) => { const n = new Set(t); n.delete(p.key); return n; })}>{`E${p.next.e}`}</NextEpButton>}
+                {p.length && <span className="mono upnext-len">{p.length}</span>}
+              </span>}
               {/* A film resume card: "52:00 of 1h 48m · Resume"; the button opens the Resume sheet (outside the popup link, like Continue). */}
               {p.resume && <span className="upnext-w">{p.why} · <ResumeButton it={p} stopped={p.resume.min} runtime={p.resume.of} className="rs-go">Resume</ResumeButton></span>}
               {p.kind === "still" && (

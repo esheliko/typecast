@@ -6,7 +6,7 @@ import { setStopped } from "@/app/actions";
 import { stoppedWrite } from "@/lib/film-resume";
 import { filmDone, isLastEpisode, seriesEnded } from "@/lib/watch-library";
 import { markPromptDone, promptDone } from "@/lib/watch-prev";
-import { elapsedMin, setPaused, shiftWatch, whereLabel, type Watch } from "@/lib/watching";
+import { elapsedMin, setPaused, setWatchMin, shiftWatch, whereLabel, type Watch } from "@/lib/watching";
 import { img } from "@/lib/img";
 import { fmtDay, fmtRange } from "@/lib/who-dates";
 import { whoApi } from "@/lib/who-client";
@@ -236,6 +236,8 @@ export function FilmClock({ item, runtime }: { item: Item; runtime: number | nul
   const lib = useLib();
   const [now, setNow] = useState(() => Date.now());
   const [hidden, setHidden] = useState(false);
+  /** The time was tapped: a number box takes the minutes you are in, typed. */
+  const [typing, setTyping] = useState(false);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15_000); return () => clearInterval(t); }, []);
   const w = wc?.watch && wc.watch.key === item.key ? wc.watch : null;
   // Film resume (docs/features/film-resume.md): where the clock stands is saved to the library row with ONE debounced write after a change, at once on
@@ -281,7 +283,16 @@ export function FilmClock({ item, runtime }: { item: Item; runtime: number | nul
           </svg>
         </button>
         <button type="button" onClick={() => { signal(); patch((x) => shiftWatch(x, -5)); }} aria-label="5 minutes less">&minus;5</button>
-        <b>{whereLabel(w, now).replace(" · paused", "")}</b>
+        {typing ? (
+          <input className="wx-min" type="number" inputMode="numeric" min={0} max={w.runtime ?? runtime ?? undefined} autoFocus aria-label="Minutes in"
+            defaultValue={elapsedMin(w, now)} onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => { const n = Number(e.currentTarget.value); setTyping(false); if (e.currentTarget.value !== "" && Number.isFinite(n)) { signal(); patch((x) => setWatchMin(x, n)); } }}
+            onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); else if (e.key === "Escape") { e.currentTarget.value = ""; e.currentTarget.blur(); } }} />
+        ) : (
+          <button type="button" className="wx-time" onClick={() => setTyping(true)} aria-label={`${whereLabel(w, now).replace(" · paused", "")}. Tap to type the minutes`} title="Tap to type the minutes">
+            {whereLabel(w, now).replace(" · paused", "")}
+          </button>
+        )}
         <button type="button" onClick={() => { signal(); patch((x) => shiftWatch(x, 5)); }} aria-label="5 minutes more">+5</button>
       </span>
       {showDone && (

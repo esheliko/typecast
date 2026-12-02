@@ -106,12 +106,12 @@ test("an undated title is pickable only when the caller allows it (connected, in
   assert.equal(inMaking(undefined), false);
 });
 
-test("a series produced by creators you follow is a connected pick, ranked below their own new work, undated last on ties", () => {
+test("a series produced by creators you follow is a connected pick, ranked below their own new work, undated after the dated ones", () => {
   const prod = cand({ id: 50, date: "", via: [{ ...odar, role: "producer", known: "creator" }, { ...friese, role: "producer", known: "creator" }] });
   const made = cand({ id: 51, via: [{ ...odar }] });
   const filler = cand({ id: 52, genres: [18, 53], pop: 300 });
   assert.equal(isConnected(prod), true);
-  assert.deepEqual(rankUpcoming([filler, prod, made], like, dislike).map((x) => x.c.id), [51, 50, 52]);
+  assert.deepEqual(rankUpcoming([filler, prod, made], like, dislike).map((x) => x.c.id), [51, 52, 50]);
   assert.equal(upWhy(prod, []), "Produced by Baran bo Odar (creator of Dark and 1899) and Jantje Friese (creator of Dark and 1899).");
   assert.equal(upWhyShort(prod, []), "Produced by Baran bo Odar");
   // Creating it beats producing it in the reason.

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { KindIcon } from "@/components/KindIcon";
 import { useCallback, useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import BrowseFilters from "../BrowseFilters";
+import FilterPopover from "../FilterPopover";
 import { TitleLink } from "../Modal";
 import { GlimpseButton } from "../Glimpse";
 import { titleSpec } from "@/lib/glimpse";
@@ -72,7 +73,6 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   const [type, setType] = useState<BrowseType>(filters.type);
   const [list, setList] = useState<BrowseList>(initialList);
   const [hide, setHideState] = useState(true);
-  const [panel, setPanel] = useState(filtered);
   const key = filtered ? `f:${toParams(filters)}` : `l:${type}/${list}`;
 
   const [pages, setPages] = useState<Record<string, Page>>(() => (first ? { [key]: first } : {}));
@@ -176,8 +176,6 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   const serverKey = filtered ? `f:${toParams(filters)}` : `l:${filters.type}/${initialList}`;
   useEffect(() => { if (first) setPages((p) => (p[serverKey] ? p : { ...p, [serverKey]: first })); }, [serverKey, first]);
   useEffect(() => { setType(filters.type); }, [filters.type]);
-  const keepClosed = useRef(false);
-  useEffect(() => { if (filtered && !keepClosed.current) setPanel(true); keepClosed.current = false; }, [filtered]);
 
   const url = useCallback((page: number) => filtered
     ? `/api/discover?${toParams(filters)}&page=${page}`
@@ -272,7 +270,7 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
         <p className="nudge small muted" aria-label="Other directions">
           Try:{" "}
           {nudges.map((d) => (
-            <button key={d.id} type="button" className="nudge-b" title={d.why} onClick={() => { keepClosed.current = true; const s = toParams({ ...filters, type, ...d.patch }).toString(); startRoute(() => router.replace(`/?${s}`, { scroll: false })); }}>{d.label}</button>
+            <button key={d.id} type="button" className="nudge-b" title={d.why} onClick={() => { const s = toParams({ ...filters, type, ...d.patch }).toString(); startRoute(() => router.replace(`/?${s}`, { scroll: false })); }}>{d.label}</button>
           ))}
           <button type="button" className="nudge-b" aria-label="Show other suggestions" title="Show other suggestions" disabled={nudgeBusy} onClick={() => loadNudges(nudgeRound + 1)} style={{ opacity: nudgeBusy ? 0.5 : 1 }}>
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" style={{ verticalAlign: "-2px" }}><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -283,24 +281,22 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
         <div className="seg" role="group" aria-label="Type">
           {(["all", "movie", "tv"] as BrowseType[]).map((t) => <button key={t} type="button" aria-pressed={vType === t} onClick={() => chooseType(t)}>{t === "all" ? "Both" : t === "movie" ? "Films" : "Series"}</button>)}
         </div>
-        <button type="button" className="chip sm filt" aria-expanded={panel} data-on={n > 0 || undefined} onClick={() => setPanel(!panel)}>
-          <svg className="pill-i" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>
-          Filters{n ? ` · ${n}` : ""} <span aria-hidden="true">{panel ? "▴" : "▾"}</span>
-        </button>
+        <FilterPopover label="Filters" title="Browse filters" count={n} align="left" width={560}>
+          <BrowseFilters q={{ ...shownFilters, type: vType }} genres={genres[vType]} canFilterMine={canFilterMine} active={filtered} pending={routing} onChange={navigate} />
+        </FilterPopover>
         {/* Sorting belongs to filtered results; a quick list (For you, Trending…) has its own order, so the control would only mislead there. */}
-        {(filtered || panel) && <label className="pillsel" title="Sort order">
+        {filtered && <label className="pillsel" title="Sort order">
           <svg className="pill-i" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 4v16m0 0-3-3m3 3 3-3M16 20V4m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <select aria-label="Sort by" value={shownFilters.sort} onChange={(e) => navigate({ ...filters, type, sort: e.target.value as Sort })}>
             {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </label>}
       </div>
-      {panel && <BrowseFilters q={{ ...shownFilters, type: vType }} genres={genres[vType]} canFilterMine={canFilterMine} active={filtered} pending={routing} onChange={navigate} />}
       {/* Quiet, and only when it has something to say: what is being left out, and the one tap that brings it back. */}
       {(hiddenCount > 0 || !hide) && (
         <p className="small muted hid-note">
-          {hide ? `${hiddenCount} hidden (already marked, skipped or passed over).` : "Showing titles you already marked or skipped too."}{" "}
-          <button type="button" className="linkish" aria-pressed={!hide} onClick={() => setHide(!hide)}>{hide ? "Show them" : "Hide them"}</button>
+          {hide ? `${hiddenCount} hidden: you already marked or skipped ${hiddenCount === 1 ? "it" : "them"}.` : "Including titles you marked or skipped."}{" "}
+          <button type="button" className="linkish" aria-pressed={!hide} onClick={() => setHide(!hide)}>{hide ? "Show" : "Hide again"}</button>
         </p>
       )}
       {filtered && <h2>{routing ? <span><span className="spin" />Updating</span> : "Filtered results"}</h2>}

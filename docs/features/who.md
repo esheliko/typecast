@@ -1,5 +1,7 @@
 # /watching: Watching now (was the /who preview)
 
+> **Naming (pass 3, owner):** the live page is **Now playing**: header pill, page eyebrow, `<title>`, the bar on other pages and the title-page button ("Open Now playing"). It is the page you open while you watch something. **Who's that?** is only the Browse tab that finds an actor by title and part (Search), a different tool. The start headline is "What are you watching?". Library status "Watching" keeps its name.
+>
 > This is now the only design: the old sheet was removed (see `docs/features/watching-now.md`). `/who` redirects to `/watching`. Same auth as everything else.
 
 **Idea.** No question box. Everything is a node (this title, a person, another title, a pair of people) reached by tapping; the one input is a finder that filters and finds. Desktop first: finder left (55%), node right (45%, own scroll) with a trail (`The Rookie S2E8 › Sara Rue › The Big Bang Theory`, Esc = back one step). Below 1000 px the panes stack: the details open over the finder with a Close button (top right of the trail bar), and a bottom dock (`Dock`) shows the step you were on so you can reopen them (nothing is lost by closing).

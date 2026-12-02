@@ -9,11 +9,17 @@ import { configured, deleteRows, rowOf, smokeClient, SCRATCH, SEED } from "./see
 /** The title card shows the current mark; the options (Status group) open on tap and close after a pick. Opens them if needed. */
 async function statusMenu(page: Page) {
   const group = page.getByRole("group", { name: "Status" });
-  if (!(await group.isVisible())) await page.locator(".mc-cur, .mc-more").click();
+  if (!(await group.isVisible())) await page.locator(".mc-quick, .mc-cur, .mc-more").first().click();
   await expect(group).toBeVisible({ timeout: 10_000 });
   return group;
 }
 async function pick(page: Page, name: string) {
+  // An unsaved title shows one row of quick marks (To watch / Watching / Watched, "Partly watched"); a saved one shows the status menu.
+  const quick = page.getByRole("group", { name: "Add to my library" });
+  if (await quick.isVisible()) {
+    const b = quick.getByRole("button", { name, exact: true });
+    if (await b.count()) { await b.click(); return; }
+  }
   await (await statusMenu(page)).getByRole("button", { name, exact: true }).click();
 }
 
@@ -35,7 +41,7 @@ test.describe("behaviour (signed in)", () => {
     try {
       expect(await status(), "scratch title must start unsaved").toBeNull();
       await page.goto(`/title/movie/${inception.tmdb_id}`);
-      const card = page.locator(".mc-cur, .mc-more");
+      const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       await pick(page, "Watched");
       await expect.poll(async () => (await status())?.status, { timeout: 15_000 }).toBe("watched");
@@ -93,7 +99,7 @@ test.describe("behaviour (signed in)", () => {
       expect(await progress(chernobyl.tmdb_id), "scratch title must start unsaved").toBeNull();
       // Looking is free: /watching?k=... and the pickers write nothing.
       await page.goto(`/watching?k=tv-${chernobyl.tmdb_id}&s=1&e=2`);
-      await expect(page.getByRole("main", { name: /Watching now: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /Now playing: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(1500);
       expect(await progress(chernobyl.tmdb_id)).toBeNull();
       // Not in the library: start adds it as Watching at S1 E1 and says so.
@@ -121,7 +127,7 @@ test.describe("behaviour (signed in)", () => {
       // Breaking Bad is Watching in the library with progress S2 E3 (watched up to there): /watching?k= opens at the NEXT episode, S2 E4, with no cookie,
       // and Next marks S2 E4 as watched (progress S2 E4).
       await page.goto(`/watching?k=tv-${bb.tmdb_id}`);
-      const main = page.getByRole("main", { name: /Watching now: Breaking Bad/ });
+      const main = page.getByRole("main", { name: /Now playing: Breaking Bad/ });
       await expect(main.getByRole("button", { name: /^Where you are: S\d · E4/ })).toBeVisible({ timeout: 30_000 });
       const next = main.getByRole("button", { name: /^Next episode/ });
       await expect(next).toBeEnabled({ timeout: 30_000 });
@@ -167,7 +173,7 @@ test.describe("behaviour (signed in)", () => {
         progress_season: 1, progress_episode: 2 }, { onConflict: "user_id,tmdb_type,tmdb_id" });
       expect(error?.message).toBeUndefined();
       await page.goto(`/watching?k=tv-${show.tmdb_id}&s=1&e=2`);
-      await expect(page.getByRole("main", { name: /Watching now: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /Now playing: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
       await expect(chev).toBeVisible({ timeout: 15_000 });
       const header = page.locator(".wx-top");
       const h = (await header.boundingBox())!.height;
@@ -190,14 +196,14 @@ test.describe("behaviour (signed in)", () => {
       await chev.click();
       await menu.getByRole("link", { name: /Breaking Bad/ }).click();
       await page.waitForURL(/\/watching\?k=tv-1396&s=2&e=4/, { timeout: 30_000 });
-      await expect(page.getByRole("main", { name: /Watching now: Breaking Bad/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /Now playing: Breaking Bad/ })).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(1500);
       expect(await row(show.tmdb_id)).toMatchObject({ status: "watching", progress_season: 1, progress_episode: 2 });
       expect(await row(bb.tmdb_id)).toMatchObject({ status: "watching", progress_season: 2, progress_episode: 3 });
       // No other Watching title: no chevron at all.
       await sb.from("library_items").update({ status: "watchlist" }).eq("user_id", userId).eq("tmdb_type", "tv").eq("tmdb_id", bb.tmdb_id);
       await page.goto(`/watching?k=tv-${show.tmdb_id}&s=1&e=2`);
-      await expect(page.getByRole("main", { name: /Watching now: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("main", { name: /Now playing: Chernobyl/ })).toBeVisible({ timeout: 30_000 });
       await expect(chev).toHaveCount(0);
     } finally {
       await deleteRows(sb, userId, [show]);
@@ -216,7 +222,7 @@ test.describe("behaviour (signed in)", () => {
         progress_season: 1, progress_episode: 2 }, { onConflict: "user_id,tmdb_type,tmdb_id" });
       expect(error?.message).toBeUndefined();
       await page.goto(`/watching?k=tv-${show.tmdb_id}`);
-      const main = page.getByRole("main", { name: /Watching now: Band of Brothers/ });
+      const main = page.getByRole("main", { name: /Now playing: Band of Brothers/ });
       await expect(main.getByRole("button", { name: /^Where you are: S\d · E3/ })).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(1500);
       expect(await row(), "opening the page writes nothing").toMatchObject({ progress_season: 1, progress_episode: 2 });
@@ -347,7 +353,7 @@ test.describe("behaviour (signed in)", () => {
       expect(await rowOf(sb, userId, target.type, target.id), "poster title must start unsaved").toBeNull();
       made = target;
       await link.click();
-      const card = page.locator(".mc-cur, .mc-more");
+      const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       await pick(page, "To watch");
       await expect(card).toContainText("To watch");
@@ -393,14 +399,15 @@ test.describe("behaviour (signed in)", () => {
 
     await page.getByLabel("Sort library").selectOption("title");
     await expect(page).toHaveURL(/s=title/);
-    const titles = (await rowTitles(page).allInnerTexts()).map((t) => t.trim());
+    // textContent, not innerText: rows below the fold skip rendering (content-visibility: auto), and innerText of a skipped row is "".
+    const titles = (await rowTitles(page).allTextContents()).map((t) => t.trim());
     expect(titles.length).toBeGreaterThanOrEqual(SEED.length);
     const cmp = (a: string, b: string) => a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
     expect(titles).toEqual([...titles].sort(cmp));
     // The default order is "recently watched", which is not alphabetical for the seeded set.
     await page.getByLabel("Sort library").selectOption("watched");
     await expect(page).not.toHaveURL(/s=/);
-    expect((await rowTitles(page).allInnerTexts()).map((t) => t.trim())).not.toEqual(titles);
+    expect((await rowTitles(page).allTextContents()).map((t) => t.trim())).not.toEqual(titles);
   });
 
   test("Settings: country and a service survive a reload", async ({ page }) => {
@@ -544,7 +551,7 @@ test.describe("behaviour (signed in)", () => {
         await expect(badge).toHaveText(/New (episode|season)/);
       }
       await page.goto(`/title/tv/${show.tmdb_id}`);
-      const card = page.locator(".mc-cur, .mc-more");
+      const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
       if (hasFlag) await expect(page.getByTestId("new-ep").first()).toContainText(/aired/);
       await pick(page, "Watched");
@@ -591,10 +598,12 @@ test.describe("behaviour (signed in)", () => {
   });
 
   // Search > Who's that?: starts with no title chosen (an actor plus a part or title finds their credits); picking the Watching series (Breaking Bad, saved place S2 E3) starts at the episode after it and finds a cast member by name. It is the third tab next to Browse and Connections (?view=who).
-  test("search: Who's that? starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
+  test("search: Who’s that? starts with no title, finds an actor's part, then a person at the saved place", async ({ page }) => {
     await page.goto("/?view=who");
     await expect(page.getByRole("tab", { name: "Who\u2019s that?" })).toHaveAttribute("aria-selected", "true", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: /^Where you are/ })).toHaveCount(0);
+    // The name box waits for a title; with no title, the actor-and-part search is one tap away.
+    await page.getByRole("button", { name: "Don\u2019t know the title? Search by actor and part" }).click();
     const box = page.getByRole("searchbox", { name: "A name or role you remember" });
     await box.fill("kate winslet spotless mind");
     await expect(page.getByRole("list", { name: "Matching roles" }).getByRole("link", { name: /Eternal Sunshine/ }).first()).toBeVisible({ timeout: 30_000 });

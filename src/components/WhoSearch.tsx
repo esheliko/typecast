@@ -33,6 +33,7 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
   const [tq, setTq] = useState("");
   const [hits, setHits] = useState<WhoTitle[] | null>(null);
   const [changing, setChanging] = useState(false);
+  const [actorMode, setActorMode] = useState(false); // no title yet: "George Clooney as criminal" finds a film from an actor and a part
   const getRef = useRef(get);
   getRef.current = get;
 
@@ -75,6 +76,7 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
 
   // No title chosen: the text is an actor and a part or title ("george clooney as criminal").
   const { actor, finding } = useActorFind(q, !!sel);
+  const showName = !!sel || actorMode;
 
   const matches = useMemo(() => (faces ? matchWho(faces, q) : []), [faces, q]);
   const term = q.trim();
@@ -85,19 +87,19 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
   return (
     <div className="whs" data-no-lift>
       <div className="whs-row whs-top">
-        <button type="button" className="whs-sel" aria-expanded={pick} onClick={() => setChanging((v) => !v)}>
-          {sel
-            ? <>{sel.poster && <Photo path={sel.poster} name={sel.title} w="w92" className="whs-poster" />}<b>{sel.title}</b></>
-            : <span className="muted">Pick a film or series</span>}
-          <span className="whs-chg">{pick ? "Close" : "Change"}</span>
-        </button>
+        {sel ? (
+          <button type="button" className="whs-sel" aria-expanded={pick} onClick={() => setChanging((v) => !v)}>
+            {sel.poster && <Photo path={sel.poster} name={sel.title} w="w92" className="whs-poster" />}<b>{sel.title}</b>
+            <span className="whs-chg">{pick ? "Close" : "Change"}</span>
+          </button>
+        ) : <p className="whs-l" style={{ margin: 0 }}>Pick the film or series you are watching</p>}
         {sel && brief && pos && sel.type === "tv" && (
           <PositionPicker brief={brief} pos={pos} seasons={[...brief.seasons.filter((s) => s.n > 0), ...brief.seasons.filter((s) => s.n === 0)]} onChange={setPos} />
         )}
       </div>
 
-      <input type="search" className="whs-t" value={q} onChange={(e) => setQ(e.target.value)} aria-label="A name or role you remember"
-        placeholder={sel ? "A name or role, e.g. Brent, the sheriff" : "An actor and a part, e.g. Marlon Brando Corleone"} autoComplete="off" enterKeyHint="search" />
+      {showName && <input type="search" className="whs-t" value={q} onChange={(e) => setQ(e.target.value)} aria-label="A name or role you remember" autoFocus={!!sel && matchMedia("(pointer: fine)").matches}
+        placeholder={sel ? "Actor or character" : "Actor and part, e.g. Brando Corleone"} autoComplete="off" enterKeyHint="search" />}
       {!sel && finding && term.length >= 3 && <p className="muted" role="status" aria-live="polite"><span className="spin" aria-hidden="true" />Looking for &ldquo;{term}&rdquo;…</p>}
       {!sel && !finding && actor && term.length >= 3 && <><FindAnswer actor={actor} term={term} /><GoogleLink term={term} /></>}
 
@@ -108,7 +110,8 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
               {others.map((w) => <button key={w.key} type="button" className="chip" onClick={() => choose(w)}>{w.title}</button>)}
             </div>
           )}
-          <input type="search" className="whs-t" value={tq} onChange={(e) => setTq(e.target.value)} aria-label="Search for another film or series" placeholder="Another film or series…" autoComplete="off" />
+          <input type="search" className="whs-t" value={tq} onChange={(e) => setTq(e.target.value)} aria-label={sel ? "Search for another film or series" : "Search for a film or series"} placeholder={sel ? "Another film or series…" : "Search a film or series…"} autoComplete="off" />
+          {!sel && !actorMode && <button type="button" className="linkish whs-alt" onClick={() => setActorMode(true)}>Don’t know the title? Search by actor and part</button>}
           {hits && (hits.length === 0
             ? <p className="small muted">Nothing found.</p>
             : <ul className="whs-hits">{hits.map((h) => <li key={h.key}><button type="button" className="whs-hit" onClick={() => choose(h)}>{h.title}<span className="row-sub">{h.type === "tv" ? "Series" : "Film"}</span></button></li>)}</ul>)}

@@ -54,6 +54,8 @@ export type PickKind = "resume" | "continue" | "new-eps" | "library" | "stale" |
 export interface Pick extends Item { why: string; tag: string | null; length: string | null; kind: PickKind; score: number; checked: boolean; /** A watched series that came back because a new episode (or season) aired: shown as a badge. */ fresh?: "episode" | "season";
   /** A "continue" card: where /watching reopens at the episode to continue with (set only when there is one to continue with). */
   go?: string;
+  /** A "continue" card whose next episode is already out: that episode, so the card can offer a one-tap "Next ✓" without looking anything up. */
+  next?: { s: number; e: number };
   /** A "resume" card (a Watching film with a stopped time): the minutes and the runtime, for the Resume sheet. */
   resume?: { min: number; of: number | null };
   /** The label of the `go` link ("Continue" when absent): a new card kind with its own action (a film "Resume") sets its own word and `go`, nothing else in the strip changes. */
@@ -172,7 +174,8 @@ function inProgress(l: LibItem, ctx: Ctx): Pick | null {
   const label = out ? `S${out.s} E${out.e} · out now` : continueLabel(l.progress, seasons, lastEp);
   return { ...base, kind: "continue", score: age <= FRESH_DAYS ? 20 - age / 7 : 9 - (age - FRESH_DAYS) / 10, why: soon && !out ? `${label} · new ep ${soon}` : label,
     ...(out && f?.runtime ? { length: `${f.runtime} min` } : {}),
-    ...(up ? { go: continueHref(l, seasons) } : {}) };
+    ...(up ? { go: continueHref(l, seasons) } : {}),
+    ...(up && out ? { next: out } : {}) };
 }
 
 /**

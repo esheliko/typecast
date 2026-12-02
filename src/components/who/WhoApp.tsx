@@ -343,11 +343,11 @@ export function WhoApp({ brief, initialPos, today, others = [], savedProgress = 
   };
   return (
     <WhoProvider value={ctx}>
-      <div className="wx" ref={rootRef} role="main" aria-label={`Watching now: ${brief.title}`}>
+      <div className="wx" ref={rootRef} role="main" aria-label={`Now playing: ${brief.title}`}>
         <header className="wx-top" ref={topRef}>
           <ZoomBtn path={brief.poster} name={brief.title} className="wx-posterb"><Photo path={brief.poster} name={brief.title} w="w92" className="wx-poster" eager /></ZoomBtn>
           <div className="wx-ttl">
-            <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Watching now</span>
+            <span className="wbar-k"><span className="live-dot" aria-hidden="true" />Now playing</span>
             <div className="wx-trl">
               <TitleLink k={brief.key} it={{ title: brief.title, year: brief.year, poster: brief.poster }} className="wx-title wx-titlelink" tabIndex={-1} aria-hidden="true">{brief.title}</TitleLink>
               <TitleSwitcher cards={others} title={brief.title} />
@@ -358,10 +358,10 @@ export function WhoApp({ brief, initialPos, today, others = [], savedProgress = 
           {tv && pos && <PositionControl brief={brief} pos={pos} onChange={changePos} onNext={onNext} />}
           {!tv && <FilmClock item={item} runtime={brief.runtime} />}
           <div className="wx-topr">
-            <button type="button" role="switch" aria-checked={spoilers} className="wx-nospoil" aria-label={spoilers ? "Show spoilers" : "No spoilers"} onClick={toggleSpoilers}
+            {tv && <button type="button" role="switch" aria-checked={spoilers} className="wx-nospoil" aria-label={spoilers ? "Show spoilers" : "No spoilers"} onClick={toggleSpoilers}
               title={spoilers ? "Spoilers are shown: the whole series, past where you are" : "Spoilers are hidden: everything stops at where you are"}>
-              <span className="wx-sw" aria-hidden="true" /><span className="wx-nsl">{spoilers ? "Show spoilers" : "No spoilers"}</span>
-            </button>
+              <span className="wx-sw" aria-hidden="true" /><svg className="wx-nsi" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" />{!spoilers && <path d="M4 20L20 4" />}</svg><span className="wx-nsl">{spoilers ? "Show spoilers" : "No spoilers"}</span>
+            </button>}
             <button type="button" className="back wx-close" aria-label="Close" onClick={close}><span aria-hidden="true">&#215;</span><span className="wx-closet"> Close</span></button>
           </div>
         </header>

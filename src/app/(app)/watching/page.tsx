@@ -10,7 +10,7 @@ import { todayFor } from "@/lib/today";
 import { parseWatch, WATCH_COOKIE } from "@/lib/watching";
 import type { Pos } from "@/lib/who-types";
 
-export const metadata = { title: "Watching now" };
+export const metadata = { title: "Now playing" };
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

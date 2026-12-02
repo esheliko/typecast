@@ -8,3 +8,6 @@
 ## Summary rule (moved from CLAUDE.md)
 
 - A quick mark is ONE database write and nothing else: never add `done()`/`revalidatePath` to a quick-mark action. `LibProvider` is the truth on screen (`useLib().put` / `touch()`); one `router.refresh()` after a burst of marks. Details: `docs/features/marks.md` (read before changing this feature).
+
+## Library filters (2026-12-01)
+Line 1: status chips. Line 2: sort (flip + select), Films/Series select, and the Filter button (`FilterPopover`, shared with Browse: a bottom sheet under 640px, a dropdown above it; rendered in `<body>`, so opening it never moves the page). The popover holds My rating (N+ stars / unrated), Must watch, Has a note, Watched in (year of `watched_at`), Released in (decade). Active ones also show as removable chips under line 2. URL params: `k`, `s`, `r`, `rt`, plus `m=1`, `n=1`, `wy=YYYY`, `dc=YYYY`. Pure logic: `src/lib/library-view.ts` (`applyFilters`, `activeCount`), unit tested. "On my streaming services" is NOT offered in the Library: library items carry no availability data, so it would cost a TMDB call per title (docs/features/cpu-budget.md). Browse has it.

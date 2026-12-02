@@ -68,19 +68,33 @@ function hit(r: any, media?: string): SearchHit | null {
 }
 
 /** Search everything, or only people / only titles (used by the connection pickers). */
-export async function search(q: string, kind: "all" | "person" | "title" = "all"): Promise<SearchHit[]> {
+export interface SearchOpts {
+  /** A release (or first air) year typed after the title: movies and series from that year rank first. */
+  year?: number;
+  /** TMDB language for titles and for matching ("he-IL" for Hebrew input). */
+  lang?: string;
+  /** What was typed before the year / episode code was cut off: asked once more as a plain search, so "Wonder Woman 1984" still finds the film. */
+  raw?: string;
+}
+
+export async function search(q: string, kind: "all" | "person" | "title" = "all", opts: SearchOpts = {}): Promise<SearchHit[]> {
   // TMDB ranks mostly by popularity, so a short query like "la la" can bury the right title.
   // Pull several result sets, then re-rank them ourselves by how well the name matches.
-  const calls: [string, string?, string?][] =
-    kind === "person" ? [["/search/person", "person"], ["/search/person", "person", "2"]]
-    : kind === "title" ? [["/search/movie", "movie"], ["/search/tv", "tv"], ["/search/multi"], ["/search/movie", "movie", "2"]]
-    : [["/search/multi"], ["/search/multi", undefined, "2"], ["/search/movie", "movie"], ["/search/tv", "tv"], ["/search/person", "person"]];
+  type Call = { path: string; media?: string; page?: string; query?: string; extra?: Record<string, string> };
+  const c = (path: string, media?: string, page?: string): Call => ({ path, media, page });
+  const calls: Call[] =
+    kind === "person" ? [c("/search/person", "person"), c("/search/person", "person", "2")]
+    : kind === "title" ? [c("/search/movie", "movie"), c("/search/tv", "tv"), c("/search/multi"), c("/search/movie", "movie", "2")]
+    : [c("/search/multi"), c("/search/multi", undefined, "2"), c("/search/movie", "movie"), c("/search/tv", "tv"), c("/search/person", "person")];
   // For one or two words TMDB matches loosely ("la la" is 10,000 hits), and the film you mean can sit on page 2 (La La Land does).
-  if (kind === "all" && q.trim().split(/\s+/).length <= 2) calls.push(["/search/movie", "movie", "2"], ["/search/tv", "tv", "2"]);
-  const sets = await Promise.all(calls.map(([path, media, page]) =>
-    tmdb(path, { query: q, include_adult: "false", ...(page ? { page } : {}) }, HOUR)
+  if (kind === "all" && q.trim().split(/\s+/).length <= 2) calls.push(c("/search/movie", "movie", "2"), c("/search/tv", "tv", "2"));
+  // A typed year uses TMDB's own year filters (only for those queries, so a normal search costs the same as before).
+  if (opts.year && kind !== "person") calls.push({ path: "/search/movie", media: "movie", extra: { year: String(opts.year) } }, { path: "/search/tv", media: "tv", extra: { first_air_date_year: String(opts.year) } });
+  if (opts.raw && opts.raw !== q && kind === "all") calls.push({ path: "/search/multi", query: opts.raw });
+  const sets = await Promise.all(calls.map(({ path, media, page, query, extra }) =>
+    tmdb(path, { query: query ?? q, include_adult: "false", ...(opts.lang ? { language: opts.lang } : {}), ...(page ? { page } : {}), ...extra }, HOUR)
       .then((d) => (d.results ?? []).map((r: any) => ({ r, media })))
-      .catch((e) => { if (path === "/search/multi" && !page) throw e; return []; })));
+      .catch((e) => { if (path === "/search/multi" && !page && !query) throw e; return []; })));
   const seen = new Set<string>();
   const scored: { h: SearchHit; s: number }[] = [];
   for (const { r, media } of sets.flat() as { r: any; media?: string }[]) {
@@ -90,7 +104,8 @@ export async function search(q: string, kind: "all" | "person" | "title" = "all"
     if (seen.has(id)) continue;
     seen.add(id);
     const name = h.kind === "person" ? h.name : h.title;
-    scored.push({ h, s: matchScore(q, name, r.popularity ?? 0, r.vote_average ?? 0, r.vote_count ?? 0) });
+    const yearBonus = opts.year && h.kind === "title" && h.year === String(opts.year) ? 150 : 0;
+    scored.push({ h, s: matchScore(q, name, r.popularity ?? 0, r.vote_average ?? 0, r.vote_count ?? 0) + yearBonus });
   }
   return scored.sort((a, b) => b.s - a.s).map((x) => x.h).slice(0, kind === "all" ? 24 : 8);
 }
@@ -110,7 +125,7 @@ export async function searchCollections(q: string): Promise<{ id: number; name: 
   }));
 }
 
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9\u05d0-\u05ea]+/g, " ").trim();
 
 /** Higher is better: exact name, then name starting with the query, then whole words, then anywhere; popularity and rating weigh in heavily. */
 function matchScore(q: string, name: string, popularity: number, rating = 0, votes = 0): number {
@@ -168,10 +183,10 @@ function member(type: MediaType, c: any): CastMember {
   if (type !== "tv") return { id: c.id, name: c.name, photo: c.profile_path ?? null, role: c.character ?? "" };
   const sorted: any[] = [...(c.roles ?? [])].sort((a, b) => (b.episode_count ?? 0) - (a.episode_count ?? 0));
   // "Joel Miller" and "Joel Miller (uncredited)" are one part.
-  const names = [...new Set(sorted.map((r) => String(r.character ?? "").replace(/\s*\((uncredited|archive footage)\)\s*$/i, "").trim()).filter(Boolean))];
+  const names = [...new Set(sorted.map((r) => String(r.character ?? "").replace(/\s*\((uncredited|archive footage)\)\s*$/i, "").trim()).filter((n) => n.replace(/\([^)]*\)/g, "").trim()))];
   return {
     id: c.id, name: c.name, photo: c.profile_path ?? null,
-    role: names.slice(0, 2).join(" / ") + (names.length > 2 ? ` +${names.length - 2}` : ""),
+    role: names.slice(0, 2).join(" / ") + (names.length > 2 ? ` +${names.length - 2} more` : ""),
     eps: c.total_episode_count ?? undefined,
     credits: (c.roles ?? []).map((r: any) => r.credit_id).filter(Boolean).slice(0, 6),
   };

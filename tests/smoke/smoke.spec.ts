@@ -94,10 +94,13 @@ test.describe("signed in", () => {
     const bad = watch(page);
     await visit(page, "/library", bad);
     await expect(page.getByText("The Matrix", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Breaking Bad").first()).toBeVisible();
+    await expect(page.locator(".lib-row .row-title", { hasText: "Breaking Bad" }).first()).toBeVisible();
     // Watch next: the seeded series in progress (just touched) leads the strip.
     const upnext = page.getByRole("region", { name: "Watch next" });
     await expect(upnext).toBeVisible();
+    // Watch next is one slim row by default (its closed bar peeks at the first titles): open it for the cards.
+    const openNext = upnext.getByRole("button", { name: /^Watch next, \d+\. Show$/ });
+    if (await openNext.count()) await openNext.click();
     await expect(upnext.getByText("Breaking Bad").first()).toBeVisible({ timeout: 20_000 });
     // The seeded Breaking Bad is Watching at S2 E3 (watched up to there): its card says where to continue ("Next: S2 E4", or "After S2 E3" while TMDB facts are missing)
     // and has a small Continue link that reopens /watching at that episode.
@@ -110,6 +113,9 @@ test.describe("signed in", () => {
     await upcoming.waitFor({ timeout: 3000 }).catch(() => {}); // optional section: wait for it, but only as long as it takes to show
     if (await upcoming.count()) {
       await upcoming.getByRole("button", { name: /Upcoming/ }).click();
+      // "You may like" picks are folded by default: unfold them so every row is checked.
+      const like = upcoming.getByRole("button", { name: /^You may like/ });
+      if (await like.count()) await like.click();
       const rows = upcoming.locator(".up-row");
       await expect(rows.first()).toBeVisible();
       for (const row of await rows.all()) {
@@ -158,7 +164,10 @@ test.describe("signed in", () => {
     }
     // Films / Series switch: Series hides the films and keeps the shows.
     await visit(page, "/library", bad);
-    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Series" }).click();
+    // Wide screens show the Both / Films / Series switch, phones a select.
+    const seg = page.locator(".lib-bar").getByRole("group", { name: "Show" });
+    if (await seg.isVisible()) await seg.getByRole("button", { name: "Series" }).click();
+    else await page.getByLabel("Films or series", { exact: true }).selectOption("tv");
     await expect(page.getByText("Breaking Bad").first()).toBeVisible();
     await expect(page.locator(".lib-row", { hasText: "The Matrix" })).toHaveCount(0);
   });
@@ -226,6 +235,10 @@ test.describe("signed in", () => {
     const note = `smoke note ${Date.now()}`;
     await visit(page, "/title/movie/550?full=1", bad);
     const box = page.getByLabel("Notes");
+    // A Watched or Partly watched title keeps its note behind a quiet "Add a note" entry under the status card; other titles show the box at the bottom.
+    const add = page.getByRole("button", { name: "Add a note" });
+    await expect(add.or(box).first()).toBeVisible({ timeout: 20_000 });
+    if (await add.isVisible()) await add.click();
     await expect(box).toBeEnabled({ timeout: 20_000 });
     await box.fill(note);
     // Leave well inside the 700 ms debounce: the pending save must be flushed, not dropped.
@@ -253,7 +266,7 @@ test.describe("signed in", () => {
     expect(await block.getByRole("link").count()).toBeLessThanOrEqual(6);
     await card.click();
     await page.waitForURL(/\/watching\?k=tv-1396&s=2&e=4/, { timeout: 30_000 });
-    const main = page.getByRole("main", { name: /Watching now: Breaking Bad/ });
+    const main = page.getByRole("main", { name: /Now playing: Breaking Bad/ });
     await expect(main.getByRole("button", { name: /^Where you are: S\d · E4/ })).toBeVisible({ timeout: 30_000 });
     await healthy(page, bad);
   });
@@ -265,7 +278,7 @@ test.describe("signed in", () => {
     await visit(page, "/title/tv/1396?full=1", bad);
     await page.getByRole("button", { name: /watching this now/ }).click();
     await page.waitForURL(/\/watching/, { timeout: 30_000 });
-    const main = page.getByRole("main", { name: /Watching now: Breaking Bad/ });
+    const main = page.getByRole("main", { name: /Now playing: Breaking Bad/ });
     await expect(main).toBeVisible({ timeout: 30_000 });
     // Starts at the episode after the seeded progress (watched up to S2 E3): S2 E4; the regulars are listed.
     await expect(main.getByRole("button", { name: /^Where you are: S2 / })).toBeVisible();
@@ -277,14 +290,14 @@ test.describe("signed in", () => {
     await next.click();
     await expect(main.getByRole("button", { name: /^Where you are: S\d · E5/ })).toBeVisible();
     await visit(page, "/library", bad);
-    const bar = page.getByRole("region", { name: "Watching now" });
+    const bar = page.getByRole("region", { name: "Now playing" });
     await expect(bar).toContainText("S2 E5");
     await expect(bar.getByText(/Who.s that/)).toHaveCount(0);
     await bar.getByRole("link").click();
     await page.waitForURL(/\/watching/, { timeout: 30_000 });
     await page.getByRole("button", { name: "End this watch" }).click({ timeout: 30_000 });
     await page.getByRole("button", { name: "Stop watching" }).click();
-    await expect(page.getByRole("region", { name: "Watching now" })).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.getByRole("region", { name: "Now playing" })).toHaveCount(0, { timeout: 30_000 });
     expect((await page.request.get("/api/ask")).status()).toBe(405);
     await healthy(page, bad);
     // Next marked S2 E4 watched in the library (the title is Watching there): put the seeded progress back.
@@ -300,15 +313,12 @@ test.describe("signed in", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("person popup (hard load restores it over Browse)", async ({ page }) => {
+  test("person deep link (cold hard load, no page behind it) opens the full page, not a popup over nothing", async ({ page }) => {
     const bad = watch(page);
     await visit(page, "/person/6384", bad);
-    const dlg = page.getByRole("dialog", { name: "Person details" });
-    await expect(dlg.getByRole("heading", { name: /Keanu Reeves/ })).toBeVisible({ timeout: 20_000 });
-    await healthy(page, bad);
-    await dlg.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByRole("heading", { name: /Keanu Reeves/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page).not.toHaveURL(/\/person\//);
+    await healthy(page, bad);
   });
 
   test("person popup from a title popup: Back returns to the title, Close returns to Browse", async ({ page }) => {

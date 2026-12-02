@@ -92,9 +92,9 @@ export const MAKING = new Set(["In Production", "Post Production", "Planned", "P
 /** Is this undated title worth suggesting: in production (its TMDB detail `status`) and not out already. */
 export const inMaking = (status: unknown) => MAKING.has(String(status ?? ""));
 
-/** Best first; ties go to the sooner release (undated last). */
+/** Titles with a release date come before the undated ("TBA") ones; then by taste, then by date. */
 export function rankUpcoming<T extends UpCand>(pool: T[], like: Profile, dislike: Profile): { c: T; score: number }[] {
-  return pool.map((c) => ({ c, score: scoreUpcoming(c, like, dislike) })).sort((a, b) => b.score - a.score || (a.c.date || "9999").localeCompare(b.c.date || "9999"));
+  return pool.map((c) => ({ c, score: scoreUpcoming(c, like, dislike) })).sort((a, b) => Number(!a.c.date) - Number(!b.c.date) || b.score - a.score || (a.c.date || "9999").localeCompare(b.c.date || "9999"));
 }
 
 /** Completes "…, which <phrase>." */

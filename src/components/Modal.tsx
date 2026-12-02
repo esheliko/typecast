@@ -157,6 +157,8 @@ export function RestorePopup({ children }: { children: React.ReactNode }) {
     const u = new URL(window.location.href);
     if (u.searchParams.has("full")) { setShow(true); return; }
     const bg = safe(() => sessionStorage.getItem(BG), null);
+    // A shared link opened cold has no page it was opened over: show the title as a normal full page, not a popup floating over an empty Browse.
+    if (!bg || isPopupPath(bg)) { setShow(true); return; }
     restoreTo = u.pathname + u.search;
     router.replace(bg && !isPopupPath(bg) ? bg : "/", { scroll: false });
     // If the page underneath never lands (this component is still mounted), show the full page itself rather than "Loading details" forever.
@@ -264,9 +266,12 @@ export function Modal({ children }: { children: React.ReactNode }) {
       <div ref={box} className={hand ? "modal handoff" : "modal"} role="dialog" aria-modal="true" aria-label={path.startsWith("/person") ? "Person details" : "Title details"} tabIndex={-1} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
         <div className="sheet">
           <div className="sheet-bar">
+            {/* With nowhere to go back or forward the arrows are hidden, not shown greyed out. */}
             <div className="sheet-nav">
-              <button type="button" className="back strong" disabled={pos.i === 0} onClick={() => router.back()} aria-label="Back"><span aria-hidden="true">&#8249;</span></button>
-              <button type="button" className="back strong" disabled={pos.i >= pos.n - 1} onClick={() => router.forward()} aria-label="Forward"><span aria-hidden="true">&#8250;</span></button>
+              {pos.n > 1 && <>
+                <button type="button" className="back strong" disabled={pos.i === 0} onClick={() => router.back()} aria-label="Back"><span aria-hidden="true">&#8249;</span></button>
+                <button type="button" className="back strong" disabled={pos.i >= pos.n - 1} onClick={() => router.forward()} aria-label="Forward"><span aria-hidden="true">&#8250;</span></button>
+              </>}
             </div>
             <div className="sheet-nav">
               {/* A plain link on purpose: it loads the full page instead of opening another popup. */}

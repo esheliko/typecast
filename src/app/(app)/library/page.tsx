@@ -15,6 +15,7 @@ import { dayOf } from "@/lib/upcoming";
 import { tzOf } from "@/lib/today";
 import { isSort, isRatingFilter } from "@/lib/library-sort";
 import { isKind } from "@/lib/kind";
+import { cleanDecade, cleanYear } from "@/lib/library-view";
 import { SuggestionRows } from "@/components/cast/CreditList";
 import { currentUid, getLibrary, getProfile } from "@/lib/library";
 import { getTitle } from "@/lib/tmdb";
@@ -87,8 +88,8 @@ async function UpcomingFromList({ lib, prefs }: { lib: LibItem[]; prefs: UiPrefs
   }
 }
 
-export default async function Library({ searchParams }: { searchParams: Promise<{ f?: string; s?: string; k?: string; r?: string; u?: string; rt?: string }> }) {
-  const { f, s, k, r, u, rt } = await searchParams;
+export default async function Library({ searchParams }: { searchParams: Promise<{ f?: string; s?: string; k?: string; r?: string; u?: string; rt?: string; m?: string; n?: string; wy?: string; dc?: string }> }) {
+  const { f, s, k, r, u, rt, m, n, wy, dc } = await searchParams;
   let lib: LibItem[];
   try { lib = await getLibrary(); }
   catch (e) {
@@ -99,12 +100,24 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   return (
     <div className="page">
       {lib.length === 0 ? (
-        <div className="card hero" style={{ marginTop: 18 }}>
-          <div className="t">Nothing here yet</div>
-          <p className="muted">Find a title on the Browse tab and mark it Watching, To watch or Watched. Suggestions and connections between your titles appear here as your library grows.</p>
-          <Link className="btn gold" href="/">Find a title</Link>
+        <div className="lib-welcome">
+          <div className="page-head"><h1>Library</h1></div>
+          <div className="card lib-hero">
+            <svg className="lib-hero-art" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="14" width="48" height="36" rx="5" /><path d="M8 24h48M20 14v10M32 14v10M44 14v10M26 32l14 8-14 8z" /></svg>
+            <h2 className="lib-hero-t">Start your library</h2>
+            <p className="muted">Everything you track lives here: what you have seen, what you are watching, and what is next. Watch next and your stats get smarter with every title.</p>
+            <div className="lib-hero-a">
+              <Link className="btn gold" href="/">Find your first title</Link>
+              <Link className="btn" href="/setup">Import from Letterboxd or IMDb</Link>
+            </div>
+            <ol className="lib-hero-steps">
+              <li><b>Search</b> a film or series on Browse.</li>
+              <li><b>Tap</b> the eye, bookmark or check to track it.</li>
+              <li><b>Rate</b> a few you have seen and Watch next tunes itself.</li>
+            </ol>
+          </div>
         </div>
-      ) : <><div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div><LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={r === "1"} initialRating={isRatingFilter(rt) ? rt : u === "1" ? "none" : "any"}
+      ) : <><div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div><LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={r === "1"} initialRating={isRatingFilter(rt) ? rt : u === "1" ? "none" : "any"} initialFilters={{ must: m === "1", note: n === "1", watchedYear: cleanYear(wy), decade: cleanDecade(dc) }}
         top={<div className="lib-top">
           <Suspense fallback={<UpNext picks={quickPicks(lib)} services="pending" prefs={prefs} />}><WatchNext lib={lib} prefs={prefs} /></Suspense>
           <Suspense fallback={hasUpcomingCandidates(lib) || lib.length >= 3 ? <UpcomingSkeleton open={prefs.upOpen && prefs.unClosed} /> : null}><UpcomingFromList lib={lib} prefs={prefs} /></Suspense>

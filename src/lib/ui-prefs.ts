@@ -8,7 +8,7 @@ import { isKind, type Kind } from "./kind";
 export const UI_COOKIE = "tc_ui";
 export type UpSrc = "both" | "new" | "library";
 export interface UiPrefs {
-  /** Watch next collapsed to one slim row. */
+  /** Watch next collapsed to one slim row (the default: the user's own titles come first on a phone). */
   unClosed: boolean; unMine: boolean; unSrc: UpSrc; unKind: Kind;
   /** Upcoming expanded. */
   upOpen: boolean;

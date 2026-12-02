@@ -125,3 +125,10 @@ test("exactTitle finds a little-known film named in full that layoutSearch will 
   assert.equal(t && t.title, "Rumble Fish");
   assert.equal(exactTitle("fish matrix", hits), null);
 });
+
+test("a typed year puts the title of that year first, even when the other year is better known", () => {
+  const hits = [T("Dune", 60, 9000, "movie", "2021"), T("Dune", 30, 4000, "movie", "1984"), T("Dune: Part Two", 80, 5000, "movie", "2024")];
+  assert.equal((layoutSearch("dune", hits).top as { year: string }).year, "2021");
+  const old = [T("Dune", 30, 4000, "movie", "1984"), T("Dune", 60, 9000, "movie", "2021")];
+  assert.equal((layoutSearch("dune", old, undefined, 1984).top as { year: string }).year, "1984");
+});
