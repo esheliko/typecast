@@ -6,6 +6,7 @@ import { useRetained } from "@/lib/useRetained";
 import { STATUS_LABEL, type LibItem, type Status } from "@/lib/types";
 import { SORTS, RATINGS, isRatingFilter, orderItems, type RatingFilter, type SortKey } from "@/lib/library-sort";
 import FilterPopover from "./FilterPopover";
+import { KindSeg } from "./KindSeg";
 import { KINDS, mixed, ofKind, type Kind } from "@/lib/kind";
 import { LIBRARY_TAB_ORDER, tabGroup } from "@/lib/status-order";
 import { NO_FILTERS, activeCount, applyFilters, decadesIn, orderWatching, watchedYears, type LibFilters } from "@/lib/library-view";
@@ -165,6 +166,8 @@ export default function LibraryView({ items, initial, initialSort = "watched", i
             </select>
           </label>
         </span>
+        {/* Wide screens: the Both / Films / Series switch (one tap). Phones: a compact select so the bar stays one line. */}
+        {(kind !== "all" || mixed(items)) && <span className="lib-kind-seg"><KindSeg value={kind} onChange={chooseKind} /></span>}
         {(kind !== "all" || mixed(items)) && (
           <label className="pillsel lib-kind" title="Films or series">
             <select aria-label="Films or series" value={kind} onChange={(e) => chooseKind(e.target.value as Kind)}>

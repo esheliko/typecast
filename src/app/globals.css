@@ -723,6 +723,7 @@ button.aw-chip:hover { filter: brightness(1.08); }
 .lib-top .upnext-k { font-size: 13px; color: color-mix(in srgb, var(--gold) 60%, var(--muted)); transition: color .19s cubic-bezier(.37, 0, .63, 1); }
 .lib-top .upnext-h[aria-expanded="true"] .upnext-k { color: var(--gold); }
 .lib-top .upnext-n { font-size: 12px; min-width: 18px; padding: 1px 5px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+.lib-top > .upnext + .upnext .upnext-peek, .lib-top > .upnext:has(+ .upnext) .upnext-peek { display: none; }
 .lib-top .upnext-caret { margin-left: auto; font-size: 18px; }
 /* The OPEN pill reads as open at a glance, beyond the caret: a gold wash and border, a solid count, and a bar down its left edge. Its body carries the
    same gold: no seam under the headers, just a soft wash fading downward, so pill and section look like one object. */
@@ -1651,12 +1652,8 @@ a.small::after, .sheet-nav a::after { inset: -10px -4px; }
 .cw > summary, .fold > summary, summary.credit-main, .aw-more > summary, .sh-ov summary { min-height: 44px; }
 .aw-more > summary { display: flex; align-items: center; column-gap: .3em; }
 a.credit-main { min-height: 44px; }
-.upnext-h, .lib-top .upnext-h { min-height: 44px; }
 
 /* Contrast (light): gold-on-wash and faded counts failed 4.5:1; use the solid text tokens. */
-.upnext-k, .lib-top .upnext-k, .lib-top .upnext-h[aria-expanded="true"] .upnext-k { color: var(--gold); }
-.upnext-caret { color: var(--ink); }
-.upnext-n, .lib-top .upnext-n { color: var(--ink); border-color: var(--muted); }
 .rel-b:not(.has) { opacity: 1; }
 .rel-b:not(.has) svg { opacity: .6; }
 .rel-n { color: var(--muted); }
@@ -1704,8 +1701,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .hid-note .linkish::after { content: ""; position: absolute; inset: -14px -8px; }
 /* ==== ux:library ==== */
 /* Watch next: one slim, 44px-tall bar by default (peek of the first titles); the poster strip is smaller and its text stays at 12px or more. */
-.lib-top .upnext-h { min-height: 44px; }
-.upnext-peek { flex: 1 1 0; min-width: 0; margin-left: 2px; }
 .upnext-poster { width: 100px; height: 150px; }
 .upnext-card { width: 100px; }
 .upnext-w { font-size: 12px; }
@@ -1748,8 +1743,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 /* ==== /ux:library ==== */
 /* ==== ux:polish ==== */
 /* Watch next bar: a clean card edge instead of an inset stripe that curves with the radius. */
-.lib-top .upnext-h, .lib-top .upnext-h[aria-expanded="true"] { box-shadow: none; background: var(--surface); border-color: var(--line); }
-.lib-top .upnext-h .upnext-k::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--gold); vertical-align: 1px; }
 /* Title popup: the country line sits right under the streaming logos; the status card has no dead gaps. */
 .sh-where + .sh-where, .sh-where .sh-cc { margin-top: 2px; }
 .mc-partly { min-height: 36px; position: relative; }
@@ -1758,14 +1751,6 @@ li.credit-more .btn { min-height: 44px; padding: 0 22px; }
 .bz-bar .sort-flip::after { inset: 0 -6px; }
 .bz-bar .sort-flip { position: relative; }
 /* ==== ux2:lib2 ==== */
-/* Watch next + Upcoming bars: both closed = two full-width bars (each peeks at what is inside); one open = the open one hugs its label and the closed one takes the rest, so its peek shows. */
-.lib-top:has(> .upnext + .upnext):not(:has(.upnext-h[aria-expanded="true"])) { --cols: 1; }
-.lib-top:has(> .upnext + .upnext):not(:has(.upnext-h[aria-expanded="true"])) > .upnext:nth-child(2) > .upnext-bar { grid-row: 3; }
-.lib-top:has(> .upnext + .upnext):not(:has(.upnext-h[aria-expanded="true"])) > .upnext:nth-child(2) > .collapse { grid-row: 4; }
-.lib-top:has(> .upnext:nth-child(1) .upnext-h[aria-expanded="true"]):has(> .upnext + .upnext) { grid-template-columns: auto minmax(0, 1fr); }
-.lib-top:has(> .upnext:nth-child(2) .upnext-h[aria-expanded="true"]):has(> .upnext + .upnext) { grid-template-columns: minmax(0, 1fr) auto; }
-.lib-top .upnext-h[aria-expanded="true"] .upnext-peek { display: none; }
-.lib-top .upnext-peek { font-size: 13px; }
 /* Library rows: two lines. Line 1 is the poster, title and year/type (+ badges), line 2 is ONE meta line: stars, place, status text, quick marks.
    Glimpse and Related sit in the top-right corner OUTSIDE the title link (the link stops short of them), so a tap never lands on the wrong one. */
 li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 16px; position: relative; }
@@ -1924,8 +1909,6 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .aw-chip::after { content: ""; position: absolute; inset: -10px -2px; }
 .ps-trig::after { content: ""; position: absolute; inset: -8px 0; }
 /* Watch next: the heading never shows a stub of the peek ("Ph..."): it hides when fewer than ~8 characters would fit. */
-.upnext-peek { container-type: inline-size; }
-@container (max-width: 72px) { .upnext-peek > span { display: none; } }
 /* Watch next cards: title, meta and the action sit in one column, the action pinned to the bottom of every card. */
 .upnext-card { display: flex; flex-direction: column; gap: 4px; }
 .upnext-link { flex: 0 0 auto; }
@@ -1982,3 +1965,16 @@ body:has(.wx) .toast-slot { bottom: calc(104px + env(safe-area-inset-bottom, 0px
   .wx-startt { font-size: 28px; }
 }
 /* ==== /ux2:fix3 ==== */
+/* Upcoming > "You may like": a header button that unfolds the suggestions (folded by default). */
+.up-like { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.up-like::after { content: ""; position: absolute; inset: -12px -6px; }
+.up-like-n { min-width: 18px; padding: 0 5px; border: 1px solid var(--line); border-radius: 999px; text-align: center; color: var(--muted); }
+.up-like-c { font-size: 14px; color: var(--muted); }
+/* Library bar on wide screens (owner, pass 3): the one-tap Both/Films/Series switch instead of the select, and nothing stretches. */
+.lib-bar .lib-kind-seg { display: none; }
+@media (min-width: 640px) {
+  .lib-bar .lib-kind-seg { display: inline-flex; flex: none; }
+  .lib-bar .lib-kind { display: none; }
+  .lib-bar .sortgrp, .lib-bar .sortgrp .pillsel { flex: 0 0 auto; }
+  .lib-bar .sortgrp select { width: auto; }
+}

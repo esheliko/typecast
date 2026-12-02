@@ -25,6 +25,7 @@ export default function Upcoming({ entries: all, picks = [], today: serverToday,
     return () => window.removeEventListener("lib-panel-open", on);
   }, []);
   const [all_, setAll] = useState(false);
+  const [likeOpen, setLikeOpen] = useState(false);
   const [today, setToday] = useState(serverToday);
   useEffect(() => {
     setToday(localDay());
@@ -45,7 +46,7 @@ export default function Upcoming({ entries: all, picks = [], today: serverToday,
         <button type="button" className="upnext-h" aria-expanded={open} aria-label={`Upcoming, ${live.length}. ${open ? "Hide" : "Show"}`} onClick={toggle}>
           <span className="upnext-k">Upcoming</span>
           {live.length > 0 && <span className="mono upnext-n">{live.length}</span>}
-          {!open && <span className="upnext-peek"><span>{peek.title} · {countdown(peek, today)}</span></span>}
+          {!open && <span className="upnext-peek">{peek.title} · {countdown(peek, today)}</span>}
           <span className="upnext-caret" aria-hidden="true">›</span>
         </button>
       </div>
@@ -62,8 +63,16 @@ export default function Upcoming({ entries: all, picks = [], today: serverToday,
           {!all_ && live.length > SHOW && <button type="button" className="upnext-restore up-more" onClick={() => setAll(true)}>Show all {live.length}</button>}
           {liked.length > 0 && (
             <div className="up-picks">
-              <div className="up-grp mono">You may like <Link className="up-all" href="/?list=upcoming">See all</Link></div>
-              <ul className="rows card up-rows">{liked.map((e) => <Row key={e.key} e={e} today={today} why={e.why} />)}</ul>
+              {/* Suggestions stay folded until asked for (owner): your own upcoming titles come first. */}
+              <div className="up-grp mono">
+                <button type="button" className="up-like" aria-expanded={likeOpen} onClick={() => setLikeOpen(!likeOpen)}>
+                  You may like <span className="up-like-n">{liked.length}</span> <span className="up-like-c" aria-hidden="true">{likeOpen ? "▾" : "›"}</span>
+                </button>
+                <Link className="up-all" href="/?list=upcoming">See all</Link>
+              </div>
+              <Collapse open={likeOpen}>
+                <ul className="rows card up-rows">{liked.map((e) => <Row key={e.key} e={e} today={today} why={e.why} />)}</ul>
+              </Collapse>
             </div>
           )}
         </>

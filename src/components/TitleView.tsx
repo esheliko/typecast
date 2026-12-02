@@ -18,7 +18,6 @@ import { releaseFor } from "@/lib/release-dates";
 import { todayFor } from "@/lib/today";
 import { epCode, epsLabel, fmtDate, isRunning, plural, untilLabel, yearSpan } from "@/lib/episodes";
 import YearSpan from "@/components/YearSpan";
-import DetailOrder from "@/components/DetailOrder";
 import { NoteSlot } from "@/components/NoteBox";
 import { FilmResumeLine } from "@/components/ResumeSheet";
 import NewEpPill from "@/components/NewEp";
@@ -345,7 +344,6 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
       {inMiddle && <Where t={t} profile={profile} guessed={guessed} />}
       {t.type === "tv" && t.seasons.length > 0 && <JumpNav />}
       {focus && <Focus t={t} id={focus} hold={hold} />}
-      <DetailOrder initial={profile.details} type={t.type} />
       <Details t={t} libP={libP} order={profile.details} hold={hold} />
       <Unchosen t={t} libP={libP} order={profile.details} hold={hold} />
       {t.type === "tv" && t.seasons.length > 0 && (

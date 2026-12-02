@@ -89,7 +89,6 @@ export default function UpNext({ picks: all, services, prefs }: { picks: Pick[];
         <button type="button" className="upnext-h" aria-expanded={!closed} aria-label={`Watch next, ${list.length}. ${closed ? "Show" : "Hide"}`} onClick={toggle}>
           <span className="upnext-k">Watch next</span>
           <span className="mono upnext-n">{list.length}</span>
-          {closed && list.length > 0 && <span className="upnext-peek"><span>{list.slice(0, 3).map((p) => p.title).join(" · ")}</span></span>}
           <span className="upnext-caret" aria-hidden="true">›</span>
         </button>
       </div>

@@ -113,6 +113,9 @@ test.describe("signed in", () => {
     await upcoming.waitFor({ timeout: 3000 }).catch(() => {}); // optional section: wait for it, but only as long as it takes to show
     if (await upcoming.count()) {
       await upcoming.getByRole("button", { name: /Upcoming/ }).click();
+      // "You may like" picks are folded by default: unfold them so every row is checked.
+      const like = upcoming.getByRole("button", { name: /^You may like/ });
+      if (await like.count()) await like.click();
       const rows = upcoming.locator(".up-row");
       await expect(rows.first()).toBeVisible();
       for (const row of await rows.all()) {
@@ -161,7 +164,10 @@ test.describe("signed in", () => {
     }
     // Films / Series switch: Series hides the films and keeps the shows.
     await visit(page, "/library", bad);
-    await page.getByLabel("Films or series", { exact: true }).selectOption("tv");
+    // Wide screens show the Both / Films / Series switch, phones a select.
+    const seg = page.locator(".lib-bar").getByRole("group", { name: "Show" });
+    if (await seg.isVisible()) await seg.getByRole("button", { name: "Series" }).click();
+    else await page.getByLabel("Films or series", { exact: true }).selectOption("tv");
     await expect(page.getByText("Breaking Bad").first()).toBeVisible();
     await expect(page.locator(".lib-row", { hasText: "The Matrix" })).toHaveCount(0);
   });
