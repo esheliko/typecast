@@ -6,6 +6,8 @@ import { forYou } from "@/lib/foryou";
 import { browse, discover, genreList, getPerson, getTitle } from "@/lib/tmdb";
 import { newEpDetail } from "@/lib/new-episode";
 import type { BrowseList } from "@/lib/types";
+import { cookies } from "next/headers";
+import { FY_COOKIE, keptSalt } from "@/lib/foryou-salt";
 
 const LISTS: BrowseList[] = ["foryou", "upcoming", "trending", "popular", "top", "new"];
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -32,7 +34,8 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   };
   // Everything starts at once; the first page of titles begins as soon as the library says which list to show.
   const libP = getLibrary(), profileP = getProfile();
-  const salt = Math.floor(Math.random() * 1e9) + 1;
+  // The For you shuffle of the last 10 minutes (lib/foryou-salt.ts): a refresh shows the same picks at once instead of re-ranking.
+  const salt = keptSalt((await cookies()).get(FY_COOKIE)?.value) ?? Math.floor(Math.random() * 1e9) + 1;
   const plan = libP.then((lib) => {
     // With a few marked titles to learn from, the home list is "For you"; otherwise Trending.
     const learn = lib.filter((l) => l.status !== "watchlist" || l.priority === "must").length >= 3;

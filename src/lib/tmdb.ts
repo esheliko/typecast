@@ -154,19 +154,42 @@ export async function browse(list: BrowseList, type: BrowseType, page: number): 
     const [m, t] = await Promise.all([browse(list, "movie", page), browse(list, "tv", page)]);
     return { items: interleave(m.items, t.items), more: m.more || t.more };
   }
+  if (list === "new") return newReleases(type, page);
   const date = type === "movie" ? "primary_release_date" : "first_air_date";
   const params: Record<string, string> = { page: String(page) };
   const path = list === "soon" ? `/discover/${type}`
     : list === "trending" ? `/trending/${type}/week`
     : list === "popular" ? `/${type}/popular`
-    : list === "top" ? `/${type}/top_rated`
-    : type === "movie" ? "/movie/now_playing" : "/tv/on_the_air";
+    : `/${type}/top_rated`;
   if (list === "soon") Object.assign(params, { include_adult: "false", sort_by: "popularity.desc", [`${date}.gte`]: daysFrom(1), [`${date}.lte`]: daysFrom(180) });
   const d = await tmdb(path, params, HOUR);
   // Coming soon cards show their release day ("Out 16 Dec") instead of the year.
   const due = (r: any) => (list === "soon" && /^\d{4}-\d{2}-\d{2}$/.test(r.release_date ?? r.first_air_date ?? "") ? { due: r.release_date ?? r.first_air_date } : {});
   return { items: (d.results ?? []).map((r: any) => ({ ...browseItem(type, r), why: listWhy(list, type, r), ...due(r) })), more: page < Math.min(d.total_pages ?? 1, 200) };
 }
+
+/**
+ * "New releases": half what is fresh in cinemas (films) or airing this week (series), half what came out lately
+ * elsewhere: films released to streaming / digital or disc in the last 90 days, series that premiered in that time.
+ * Interleaved so neither side crowds the other out; "Both" then alternates films and series on top of that.
+ */
+async function newReleases(type: MediaType, page: number): Promise<{ items: BrowseItem[]; more: boolean }> {
+  const p = String(page);
+  const live = tmdb(type === "movie" ? "/movie/now_playing" : "/tv/on_the_air", { page: p }, HOUR);
+  const fresh = type === "movie"
+    ? tmdb("/discover/movie", { page: p, include_adult: "false", sort_by: "popularity.desc", with_release_type: "4|5", "release_date.gte": daysFrom(-90), "release_date.lte": daysFrom(0), "vote_count.gte": "20" }, HOUR)
+    : tmdb("/discover/tv", { page: p, include_adult: "false", sort_by: "popularity.desc", "first_air_date.gte": daysFrom(-90), "first_air_date.lte": daysFrom(0), "vote_count.gte": "10" }, HOUR);
+  // One side failing still leaves the other.
+  const [a, b] = await Promise.all([live.catch(() => ({})), fresh.catch(() => ({}))]) as any[];
+  const rows = (d: any, src: "live" | "fresh") => (d.results ?? []).map((r: any) => ({ ...browseItem(type, r), why: newWhy(type, src) }));
+  const more = (d: any) => page < Math.min(d.total_pages ?? 0, 200);
+  return { items: interleave(rows(a, "live"), rows(b, "fresh")), more: more(a) || more(b) };
+}
+
+const newWhy = (type: MediaType, src: "live" | "fresh") =>
+  type === "movie"
+    ? src === "live" ? "New release: in cinemas now." : "New release: out on streaming or to rent in the last three months."
+    : src === "live" ? "New release: has an episode airing in the coming days." : "New release: premiered in the last three months.";
 
 /** Why a title is on a quick list, in a sentence (hover text in Browse). */
 export function listWhy(list: BrowseList, type: MediaType, r: any): string {
@@ -175,7 +198,7 @@ export function listWhy(list: BrowseList, type: MediaType, r: any): string {
   if (list === "popular") return `Popular: among the most-watched ${type === "movie" ? "films" : "series"} on TMDB right now.`;
   if (list === "top") return `Top rated: one of the best-rated ${type === "movie" ? "films" : "series"} of all time on TMDB.`;
   if (list === "soon") return `Most anticipated${date ? `: due ${date}` : ""}, one of the most awaited ${type === "movie" ? "films" : "series"} in the next six months.`;
-  return type === "movie" ? "New: in cinemas now." : "New: has an episode airing in the coming days.";
+  return newWhy(type, "live");
 }
 
 /** One cast entry. A series lists every part someone played and how many episodes they were in, most episodes first. */

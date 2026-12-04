@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { atLeast, levelFromCookie } from "@/lib/cpu-level";
 import { localGet, localSet } from "@/lib/local-cache";
 
@@ -38,15 +38,24 @@ function ask(k: string, cb: (n: number | null) => void) {
   if (!timer) timer = setTimeout(flush, 30);
 }
 
-/** "IMDb 7.8" for a film or series key like "movie:603", with `lead` before it (e.g. " · "). Renders nothing until IMDb answers, and nothing when it has no score. */
+/**
+ * "IMDb 7.8" for a film or series key like "movie:603", with `lead` before it (e.g. " · "). Renders nothing until IMDb answers, and nothing when it has no score.
+ * A score not already known is asked for only once the badge is near the screen: a 700-title Library used to ask for every row at once
+ * (about 20 server calls, up to 8 s), which held up the page and every tap after it.
+ */
 export function ImdbRate({ k, lead = "" }: { k: string; lead?: string }) {
   const [v, setV] = useState<number | null>(known.get(k) ?? null);
+  const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const r = remembered(k);
     if (r !== undefined) { setV(r); return; }
     let live = true;
-    ask(k, (n) => { if (live) setV(n); });
-    return () => { live = false; };
+    const el = box.current;
+    const go = () => ask(k, (n) => { if (live) setV(n); });
+    if (!el || typeof IntersectionObserver === "undefined") { go(); return () => { live = false; }; }
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); go(); } }, { rootMargin: "400px" });
+    io.observe(el);
+    return () => { live = false; io.disconnect(); };
   }, [k]);
-  return v ? <>{lead}IMDb {v.toFixed(1)}</> : null;
+  return v ? <>{lead}IMDb {v.toFixed(1)}</> : <span ref={box} />;
 }

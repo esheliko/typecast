@@ -19,6 +19,7 @@ import { newEpLabel } from "@/lib/new-episode";
 import { faded, loadPassed, type Passed } from "@/lib/passed";
 import { STATUS_LABEL, type BrowseItem, type BrowseList, type BrowseType } from "@/lib/types";
 import { ImdbRate } from "@/components/ImdbRate";
+import { keptSalt, saltCookie } from "@/lib/foryou-salt";
 
 const LISTS: { k: BrowseList; label: string; tv?: string }[] = [
   { k: "foryou", label: "For you" },
@@ -26,7 +27,7 @@ const LISTS: { k: BrowseList; label: string; tv?: string }[] = [
   { k: "trending", label: "Trending" },
   { k: "popular", label: "Popular" },
   { k: "top", label: "Top rated" },
-  { k: "new", label: "In cinemas", tv: "On air" },
+  { k: "new", label: "New releases" },
 ];
 
 export interface Page { items: BrowseItem[]; page: number; more: boolean; notice?: string }
@@ -71,7 +72,11 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   };
   const [type, setType] = useState<BrowseType>(filters.type);
   const [list, setList] = useState<BrowseList>(initialList);
-  const [hide, setHideState] = useState(true);
+  // "Hide marked or skipped" is remembered on its own for New releases, where it starts off: new titles are worth seeing even when already marked.
+  const [hideAll, setHideAll] = useState(true);
+  const [hideNew, setHideNew] = useState(false);
+  const newList = !filtered && list === "new";
+  const hide = newList ? hideNew : hideAll;
   const key = filtered ? `f:${toParams(filters)}` : `l:${type}/${list}`;
 
   const [pages, setPages] = useState<Record<string, Page>>(() => (first ? { [key]: first } : {}));
@@ -109,8 +114,16 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   const [passed, setPassed] = useState<Passed>(() => new Map());
   useLayoutEffect(() => { setPassed(loadPassed()); }, []);
   // Marked and skipped titles are hidden unless you turn that off; the choice is remembered on this device.
-  useEffect(() => { try { if (localStorage.getItem("typecast.hide") === "0") setHideState(false); } catch { /* storage unavailable */ } }, []);
-  const setHide = (v: boolean) => { setHideState(v); autoRuns.current = 0; try { localStorage.setItem("typecast.hide", v ? "1" : "0"); } catch { /* storage unavailable */ } };
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("typecast.hide") === "0") setHideAll(false);
+      if (localStorage.getItem("typecast.hide.new") === "1") setHideNew(true);
+    } catch { /* storage unavailable */ }
+  }, []);
+  const setHide = (v: boolean) => {
+    (newList ? setHideNew : setHideAll)(v); autoRuns.current = 0;
+    try { localStorage.setItem(newList ? "typecast.hide.new" : "typecast.hide", v ? "1" : "0"); } catch { /* storage unavailable */ }
+  };
   const autoRuns = useRef(0);
 
   // Opening a title (popup, or the full page if the popup is bypassed) can rebuild this page on the way back. Snapshot the
@@ -144,12 +157,19 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
     requestAnimationFrame(step);
   }, []);
 
-  // A refresh of "For you" reshuffles the whole grid, so the old scroll position points at nothing familiar: start at the top.
+  // Keep this visit's For you shuffle for 10 minutes, so a refresh soon after shows the same picks at once (lib/foryou-salt.ts).
+  useEffect(() => {
+    if (list !== "foryou" || filtered) return;
+    try { if (keptSalt(document.cookie.match(/(?:^|; )tc_fy=(\d+)/)?.[1]) !== salt) document.cookie = saltCookie(salt); } catch { /* cookies blocked */ }
+  }, [list, salt, filtered]);
+  // A refresh of "For you" that reshuffled the grid leaves the old scroll position pointing at nothing familiar: start at the top.
+  // A refresh within the kept 10 minutes shows the same picks, so the usual scroll restore applies.
   // Flags the page so ScrollKeeper (which would put you back) stands down, and stops the browser's own restore.
   useLayoutEffect(() => {
     if (restored.current || initialList !== "foryou") return;
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     if (nav?.type !== "reload") return;
+    if (keptSalt(document.cookie.match(/(?:^|; )tc_fy=(\d+)/)?.[1]) === serverSalt) return; // same picks as before the refresh
     document.documentElement.dataset.freshView = "1";
     const prev = history.scrollRestoration;
     try { history.scrollRestoration = "manual"; } catch { /* unsupported */ }
