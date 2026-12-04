@@ -27,7 +27,6 @@ const LISTS: { k: BrowseList; label: string; tv?: string }[] = [
   { k: "popular", label: "Popular" },
   { k: "top", label: "Top rated" },
   { k: "new", label: "In cinemas", tv: "On air" },
-  { k: "soon", label: "Coming soon" },
 ];
 
 export interface Page { items: BrowseItem[]; page: number; more: boolean; notice?: string }

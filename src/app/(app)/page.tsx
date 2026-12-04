@@ -7,7 +7,7 @@ import { browse, discover, genreList, getPerson, getTitle } from "@/lib/tmdb";
 import { newEpDetail } from "@/lib/new-episode";
 import type { BrowseList } from "@/lib/types";
 
-const LISTS: BrowseList[] = ["foryou", "upcoming", "trending", "popular", "top", "new", "soon"];
+const LISTS: BrowseList[] = ["foryou", "upcoming", "trending", "popular", "top", "new"];
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
@@ -36,7 +36,8 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   const plan = libP.then((lib) => {
     // With a few marked titles to learn from, the home list is "For you"; otherwise Trending.
     const learn = lib.filter((l) => l.status !== "watchlist" || l.priority === "must").length >= 3;
-    const list = LISTS.includes(one(sp.list) as BrowseList) ? (one(sp.list) as BrowseList) : learn ? "foryou" : "trending";
+    const asked = one(sp.list) === "soon" ? "upcoming" : one(sp.list); // Coming soon is now part of Upcoming
+    const list = LISTS.includes(asked as BrowseList) ? (asked as BrowseList) : learn ? "foryou" : "trending";
     return { lib, list };
   });
   // "For you" is not awaited here: ranking it is the slow part, so the page is sent at once and the grid takes the answer from the same response as soon as it is

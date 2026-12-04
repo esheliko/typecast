@@ -6,11 +6,13 @@ import { upcomingPage } from "@/lib/upcoming-picks";
 import type { BrowseList } from "@/lib/types";
 import { apiError } from "@/lib/errors";
 
-const LISTS: BrowseList[] = ["foryou", "upcoming", "trending", "popular", "top", "new", "soon"];
+const LISTS: BrowseList[] = ["foryou", "upcoming", "trending", "popular", "top", "new"];
 
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
-  const list = (LISTS.includes(p.get("list") as BrowseList) ? p.get("list") : "trending") as BrowseList;
+  // "soon" (Coming soon) is now part of Upcoming; old links land there.
+  const asked = p.get("list") === "soon" ? "upcoming" : p.get("list");
+  const list = (LISTS.includes(asked as BrowseList) ? asked : "trending") as BrowseList;
   const type = p.get("type") === "tv" ? "tv" : p.get("type") === "movie" ? "movie" : "all";
   const page = Math.max(1, Math.min(200, +(p.get("page") ?? 1) || 1));
   try {
