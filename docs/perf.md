@@ -41,7 +41,7 @@ Causes fixed:
 - `watchedMonth` built a new date formatter per row (~0.25 s of phone CPU per open); one formatter, results kept per month.
 - Settings (admin) waited on `listUsers` (auth admin API); the Users card now streams in behind Suspense.
 
-Still slow, not changed: For you on a refresh takes 2-4 s on a big library, because every reload re-ranks with a new shuffle (stage C alone may wait up to `SECOND_PASS_MS`).
+For you on a refresh took 2-4 s on a big library, because every reload re-ranked with a new shuffle. Since the follow-up PR, the shuffle is kept 10 minutes (`lib/foryou-salt.ts`), so a refresh within that time is served from the ranking already held; a reshuffle (first visit after 10 minutes) still takes 2-4 s.
 To test with a big library again, seed the smoke account through the Supabase management API (`/v1/projects/<ref>/database/query`, proxy-authenticated in cloud sessions) and delete the rows afterwards.
 
 ## Open ideas (best payoff first)
