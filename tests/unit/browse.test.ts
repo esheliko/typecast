@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseBrowse, toParams, isActive, interleave, convertGenres, genresFor, mergeGenres } from "../../src/lib/browse";
+import { parseBrowse, toParams, isActive, interleave, blendUpcoming, convertGenres, genresFor, mergeGenres } from "../../src/lib/browse";
 
 test("an empty query is the default and not active", () => {
   const q = parseBrowse({});
@@ -81,4 +81,10 @@ test("film length: parsed, round-trips, and never applies to series", () => {
   assert.equal(toParams(q).get("len"), "medium");
   assert.deepEqual(parseBrowse(toParams(q)), q);
   assert.equal(isActive(parseBrowse({ len: "long" })), true);
+});
+
+test("blendUpcoming alternates picks with popular, picks first, skipping library and pick repeats", () => {
+  const k = (...ks: string[]) => ks.map((key) => ({ key }));
+  assert.deepEqual(blendUpcoming(k("p1", "p2"), k("x", "p9", "lib", "y", "z"), new Set(["p9", "lib"])).map((i) => i.key), ["p1", "x", "p2", "y", "z"]);
+  assert.deepEqual(blendUpcoming([], k("x"), new Set()).map((i) => i.key), ["x"]);
 });

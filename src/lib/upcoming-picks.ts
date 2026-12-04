@@ -2,7 +2,7 @@ import { browse, browseItem, genreList, tmdb } from "./tmdb";
 import { buildProfile, extraParam, howOf, parseExtras, seedWeight, topGenres, type Cand, type Profile } from "./foryou-rank";
 import { decayByFranchise } from "./franchise";
 import { createTtlMemo } from "./ttl-memo";
-import { interleave } from "./browse";
+import { blendUpcoming, interleave } from "./browse";
 import { buildEntry, dayOf, type UpEntry } from "./upcoming";
 import { tzOf } from "./today";
 import { PICK_HORIZON, creditsOf, followedPeople, inMaking, isConnected, isPickable, rankUpcoming, upWhy, upWhyShort, type Followed, type Part, type Saga, type UpCand } from "./upcoming-rank";
@@ -173,21 +173,26 @@ async function build(type: MediaType, lib: LibItem[], today: string, connP: Prom
   });
 }
 
-/** One page of the Browse "Upcoming" list. With nothing to learn from, it shows the most anticipated releases instead. */
+/**
+ * One page of the Browse "Upcoming" list: up to 20 of your picks alternating with a page of the most anticipated releases
+ * (`blendUpcoming`). With nothing to learn from, only the most anticipated, with a note.
+ */
 export async function upcomingPage(type: BrowseType, page: number, lib: LibItem[], country: string, memoOwner?: string): Promise<{ items: BrowseItem[]; more: boolean; notice?: string }> {
   if (type === "all") {
     const [m, t] = await Promise.all([upcomingPage("movie", page, lib, country, memoOwner), upcomingPage("tv", page, lib, country, memoOwner)]);
-    // One kind with nothing to learn from just adds nothing; the note is only for when neither has picks.
-    if (m.notice && t.notice) return { items: interleave(m.items, t.items), more: m.more || t.more, notice: m.notice };
-    return { items: interleave(m.notice ? [] : m.items, t.notice ? [] : t.items), more: (!m.notice && m.more) || (!t.notice && t.more) };
+    return { items: interleave(m.items, t.items), more: m.more || t.more, notice: m.notice && t.notice ? m.notice : undefined };
   }
-  const all = await upcomingPicks(type, lib, country, memoOwner);
-  if (!all.length) {
-    // Nothing to learn from yet: the most anticipated releases, with a note.
-    const r = await browse("soon", type, page);
-    return { items: r.items, more: r.more, notice: "Mark a few titles you have watched or want to watch and this list shows what is coming that fits your taste. Showing the most anticipated for now." };
-  }
-  return { items: all.slice((page - 1) * PAGE, page * PAGE), more: page * PAGE < all.length };
+  // Both halves fail soft: one that errors just adds nothing (both failing is an error).
+  const [all, pop] = await Promise.all([
+    upcomingPicks(type, lib, country, memoOwner).catch(() => null),
+    browse("soon", type, page).catch(() => null),
+  ]);
+  if (!all && !pop) throw new Error("upcoming: no source answered");
+  const picks = all ?? [], popular = pop ?? { items: [], more: false };
+  const skip = new Set([...lib.map((l) => l.key), ...picks.map((p) => p.key)]);
+  const items = blendUpcoming(picks.slice((page - 1) * PAGE, page * PAGE), popular.items, skip);
+  const notice = picks.length ? undefined : "Mark a few titles you have watched or want to watch and this list mixes in what is coming that fits your taste. Showing the most anticipated for now.";
+  return { items, more: page * PAGE < picks.length || popular.more, notice };
 }
 
 /** The few best picks across films and series, for the Library's Upcoming section. Never throws. */

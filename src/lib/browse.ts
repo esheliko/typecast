@@ -133,6 +133,15 @@ export function interleave<T extends { key: string }>(a: T[], b: T[]): T[] {
 }
 
 /**
+ * One page of Browse "Upcoming": your picks for this page alternating with the most anticipated releases, so the list is
+ * half "for you", half "what everyone is waiting for". A popular title that is also one of your picks (on any page) or
+ * already in your library is left out of the popular half. Your picks lead.
+ */
+export function blendUpcoming<T extends { key: string }>(mine: T[], popular: T[], skip: Set<string>): T[] {
+  return interleave(mine, popular.filter((x) => !skip.has(x.key)));
+}
+
+/**
  * TMDB keeps separate genre lists for films and series. In "Both" mode the user sees one merged list whose ids are the
  * film ids (or the series id where films have no such genre); this maps them back to each type's own ids.
  */

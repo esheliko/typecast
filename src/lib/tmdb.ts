@@ -197,7 +197,7 @@ export function listWhy(list: BrowseList, type: MediaType, r: any): string {
   if (list === "trending") return `Trending: one of the ${type === "movie" ? "films" : "series"} people on TMDB have been looking at most this week.`;
   if (list === "popular") return `Popular: among the most-watched ${type === "movie" ? "films" : "series"} on TMDB right now.`;
   if (list === "top") return `Top rated: one of the best-rated ${type === "movie" ? "films" : "series"} of all time on TMDB.`;
-  if (list === "soon") return `Coming soon${date ? `: due ${date}` : ""}, one of the most anticipated ${type === "movie" ? "films" : "series"} in the next six months.`;
+  if (list === "soon") return `Most anticipated${date ? `: due ${date}` : ""}, one of the most awaited ${type === "movie" ? "films" : "series"} in the next six months.`;
   return newWhy(type, "live");
 }
 
