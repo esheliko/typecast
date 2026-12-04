@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name != 'push' }}
 permissions:
   contents: read
+  pull-requests: read # the `changes` step lists a PR's files
 jobs:
   verify:
     name: verify
@@ -34,36 +35,76 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
+      - name: What changed (a PR touching only docs/, .claude/, process/ or *.md skips build, browser and smoke; `verify` still reports)
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          # Pushes to main and manual runs are ALWAYS full: the Deploy Manager gates on main's `verify`, and an older push whose run GitHub dropped
+          # from the queue is only covered by the next run. Lint (rules sync), typecheck and unit tests run for every change, docs included.
+          full=true
+          if [ "$EVENT" = pull_request ] && files=$(gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[].filename'); then
+            n=$(printf '%s\n' "$files" | grep -c . || true)
+            code=$(printf '%s\n' "$files" | grep -vE '^(docs/|\.claude/|process/)|\.md$' | grep -c . || true)
+            # The files API stops at 3000: a list that long is never treated as docs-only.
+            if [ "$n" -gt 0 ] && [ "$n" -lt 3000 ] && [ "$code" = 0 ]; then full=false; fi
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          if [ "$full" = false ]; then echo "::notice::Docs/process-only PR: lint, typecheck and unit tests run; build, browser and smoke are skipped."; fi
+      - name: Playwright version (the browser cache key; the lockfile changes far more often than the browser build does)
+        if: steps.changes.outputs.full == 'true'
+        id: pwv
+        run: echo "v=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browser
+        if: steps.changes.outputs.full == 'true'
+        id: pw
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pwv.outputs.v }}
+      - name: Install browser (in the background, while lint, typecheck, tests and build run)
+        if: steps.changes.outputs.full == 'true'
+        env:
+          HIT: ${{ steps.pw.outputs.cache-hit }}
+        run: |
+          # Even on a cache hit the system libraries (apt) take ~50-70 s, so this overlaps them with the checks below; "Wait for browser" joins it.
+          # The runner's apt mirrors fail to resolve now and then: retry a few times before calling it a failure.
+          nohup bash -c '
+            for i in 1 2 3; do
+              if [ "$HIT" = "true" ]; then npx playwright install-deps chromium && exit 0; else npx playwright install --with-deps chromium && exit 0; fi
+              [ "$i" = 3 ] && exit 1
+              echo "::warning::browser install failed (try $i), retrying in 30s"; sleep 30
+            done' > "$RUNNER_TEMP/pw-install.log" 2>&1 < /dev/null &
+          echo $! > "$RUNNER_TEMP/pw-install.pid"
       - name: Lint (includes the client/server import boundary check)
         run: npm run lint
       - run: npm run typecheck
       - name: Unit tests
         run: npm test
       - name: Cache Next build
+        if: steps.changes.outputs.full == 'true'
         uses: actions/cache@v4
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**', 'next.config.ts') }}
           restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-      - run: npm run build
-      - name: Playwright version (the browser cache key; the lockfile changes far more often than the browser build does)
-        id: pwv
-        run: echo "v=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browser
-        id: pw
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ steps.pwv.outputs.v }}
-      - name: Install browser
+      - if: steps.changes.outputs.full == 'true'
+        run: npm run build
+      - name: Wait for browser
+        if: steps.changes.outputs.full == 'true'
         run: |
-          # The runner's apt mirrors fail to resolve now and then: retry a few times before calling it a failure.
-          for i in 1 2 3; do
-            if [ "${{ steps.pw.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium && break; else npx playwright install --with-deps chromium && break; fi
-            [ "$i" = 3 ] && exit 1
-            echo "::warning::browser install failed (try $i), retrying in 30s"; sleep 30
-          done
+          pid=$(cat "$RUNNER_TEMP/pw-install.pid")
+          # Not our child (started in another step), so poll instead of `wait`.
+          for i in $(seq 1 600); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+          cat "$RUNNER_TEMP/pw-install.log"
+          if kill -0 "$pid" 2>/dev/null; then echo "::error::browser install still running after 10 min"; exit 1; fi
+          # Verify the result instead of trusting a log line: the browser must launch.
+          node -e "require('@playwright/test').chromium.launch().then((b) => b.close()).catch((e) => { console.error(e.message); process.exit(1); })"
       - name: Smoke test (signed-out pages always; signed-in pages when SMOKE_* secrets are set)
+        if: steps.changes.outputs.full == 'true'
         run: |
           if [ -z "$SMOKE_EMAIL" ] || [ -z "$SMOKE_PASSWORD" ]; then echo "::warning::SMOKE_EMAIL/SMOKE_PASSWORD secrets missing: only signed-out pages are smoke-tested. See DEPLOYING.md > Smoke test."; fi
           # One server, two concurrent runs: `core` (behaviour + smoke) writes to the shared test user so it stays on one worker;

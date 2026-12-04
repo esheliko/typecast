@@ -2,14 +2,16 @@ name: Automation board data
 # Writes alerts, "what the manager used to do" and statistics into the issue labelled `automation-data`; the deploy board reads it (DEPLOYING.md).
 # Read-only apart from that one issue. No Claude session and no model involved: nothing here costs tokens.
 on:
-  workflow_run:
+  workflow_run: # main only: every number it writes comes from main's CI runs; PR state (stuck PRs) is time-based, the 30-min cron covers it
     workflows: [CI]
     types: [completed]
+    branches: [main]
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
 concurrency:
-  group: automation
+  # A run whose job is skipped (cancelled CI run, or a PR CI run from a fork branch named main) must not cancel the live run: own group.
+  group: automation${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'cancelled' || github.event.workflow_run.event != 'push') && format('-skip-{0}', github.run_id) || '' }}
   cancel-in-progress: true # newest run wins; every run re-derives everything
 permissions:
   contents: read
@@ -19,7 +21,7 @@ permissions:
   pull-requests: read
 jobs:
   write:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

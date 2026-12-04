@@ -12,8 +12,8 @@ on:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 concurrency:
-  # A cancelled CI run (superseded by a newer push) must not start a run that cancels the live one: give it its own group; its job is skipped.
-  group: deploy-manager${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'cancelled' && format('-skip-{0}', github.run_id) || '' }}
+  # A run whose job is skipped (cancelled CI run, or a CI run STARTING on a PR branch) must not cancel the live run: give it its own group.
+  group: deploy-manager${{ github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion == 'cancelled' || (github.event.action == 'requested' && github.event.workflow_run.event != 'push')) && format('-skip-{0}', github.run_id) || '' }}
   cancel-in-progress: true # newest run wins; any run re-derives all state from Vercel + git
 permissions:
   contents: read
@@ -22,7 +22,11 @@ permissions:
   actions: read # ci-status.mjs lists CI runs to find the last green commit
 jobs:
   manage:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
+    # Skipped (no runner): cancelled CI runs, and CI runs that merely START on a PR (only a push to main can need a deploy; a PR's verdict, when
+    # its CI completes, still refreshes the board's Pipeline section).
+    if: >-
+      github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion != 'cancelled'
+      && (github.event.action != 'requested' || github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
