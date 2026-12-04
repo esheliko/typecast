@@ -8,6 +8,7 @@ import ScrollKeeper from "@/components/ScrollKeeper";
 import HeaderHeight from "@/components/HeaderHeight";
 import { ImportProvider } from "@/components/ImportState";
 import { LibProvider } from "@/components/cast/LibState";
+import { LibItemsProvider } from "@/components/LibItems";
 import { getLibrary } from "@/lib/library";
 import { packMark } from "@/lib/marks";
 import { PageLineProvider } from "@/components/PageLine";
@@ -16,7 +17,8 @@ import { parseWatch, WATCH_COOKIE } from "@/lib/watching";
 
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   // Marks are decoration: if the database blips, the shell and the page's own error handling should still work.
-  const [lib, jar] = await Promise.all([getLibrary().catch(() => []), cookies()]);
+  const [libOrNull, jar] = await Promise.all([getLibrary().catch(() => null), cookies()]);
+  const lib = libOrNull ?? [];
   const watch = parseWatch(jar.get(WATCH_COOKIE)?.value);
   // GlimpseProvider wraps LibProvider: the franchise sheet (rendered by LibProvider) has glimpse buttons too.
   // One set of marks for every page and for the title popup, so a title marked anywhere is marked everywhere at once.
@@ -24,6 +26,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
   return (
     <GlimpseProvider>
       <LibProvider packed={marks}>
+      <LibItemsProvider items={libOrNull}>
       <ImportProvider>
       <WatchProvider initial={watch}>
       <PageLineProvider>
@@ -46,6 +49,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
       </PageLineProvider>
       </WatchProvider>
       </ImportProvider>
+      </LibItemsProvider>
       </LibProvider>
     </GlimpseProvider>
   );

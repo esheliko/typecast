@@ -21,6 +21,9 @@ export default function Tabs({ where }: { where: "top" | "bottom" }) {
   const [armed, setArmed] = useState<string | null>(null);
   const inPopup = /^\/(title|person)(\/|$)/.test(path);
   useEffect(() => { if (!inPopup) setArmed((a) => a ?? path); }, [inPopup, path]);
+  // Past the "ok" budget level there is no prefetching at all (read once the page is up; the cookie is set by the proxy).
+  const [lean, setLean] = useState(false);
+  useEffect(() => { setLean(atLeast(levelFromCookie(document.cookie), "lean")); }, []);
   useEffect(() => {
     const check = () => setShown(!!nav.current && getComputedStyle(nav.current).display !== "none");
     check();
@@ -29,7 +32,9 @@ export default function Tabs({ where }: { where: "top" | "bottom" }) {
   }, []);
   // Prefetch a tab only once a pointer or finger reaches for it (2026-11-29, server CPU budget): prefetching every tab on every app open re-rendered
   // Library and Settings on the server each time, about a sixth of all server CPU. Touchstart/hover still gives a head start; loading.tsx covers the rest.
-  // Past the "ok" budget level there is no prefetching at all.
+  // Separately, every tab's loading screen (its loading.tsx, no server data and no TMDB) is prefetched as soon as the app is up (`prefetch` null =
+  // Next's "auto": dynamic routes only down to loading.tsx). A tap then paints at once; Library's loading screen is the real list
+  // (LibraryInstant, from the rows the layout already loaded), the rest show their skeleton while the page comes.
   const [want, setWant] = useState<Set<string>>(() => new Set());
   const intent = (h: string) => () => {
     if (want.has(h) || atLeast(levelFromCookie(document.cookie), "lean")) return;
@@ -39,7 +44,7 @@ export default function Tabs({ where }: { where: "top" | "bottom" }) {
   return (
     <nav ref={nav} className={where === "top" ? "tabs-top" : "tabs-bottom"} aria-label="Sections">
       {TABS.map((t) => (
-        <Link key={t.href} className="tab" href={t.href} prefetch={shown && armed !== null && t.href !== armed && want.has(t.href)} aria-current={active(t.href) ? "page" : undefined}
+        <Link key={t.href} className="tab" href={t.href} prefetch={!(shown && armed !== null && t.href !== armed && !lean) ? false : want.has(t.href) ? true : null} aria-current={active(t.href) ? "page" : undefined}
           onPointerEnter={intent(t.href)} onTouchStart={intent(t.href)} onFocus={intent(t.href)}
           onClick={() => { if (t.href === "/" && path === "/") window.dispatchEvent(new Event("tc:clear-search")); }}>
           <svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: t.icon }} />

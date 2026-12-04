@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LibraryInstant from "@/components/LibraryInstant";
 
 /**
  * The Library page's shape while it loads (docs: S1). Same wrappers and classes as the real page (head, the two slim Watch next / Upcoming bars,
@@ -6,7 +7,12 @@ import Link from "next/link";
  */
 const bar = (w: number | string, h: number, extra?: React.CSSProperties) => <span className="sk-b" style={{ display: "block", width: w, height: h, ...extra }} />;
 
+/** A tap on the Library tab shows the real list at once, from the rows the app already holds; a hard load (or no rows) shows the skeleton. */
 export default function Loading() {
+  return <LibraryInstant fallback={<Skeleton />} />;
+}
+
+function Skeleton() {
   return (
     <div className="page" aria-busy="true">
       <div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div>
