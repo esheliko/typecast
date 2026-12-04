@@ -26,7 +26,7 @@ const LISTS: { k: BrowseList; label: string; tv?: string }[] = [
   { k: "trending", label: "Trending" },
   { k: "popular", label: "Popular" },
   { k: "top", label: "Top rated" },
-  { k: "new", label: "In cinemas", tv: "On air" },
+  { k: "new", label: "New releases" },
   { k: "soon", label: "Coming soon" },
 ];
 
@@ -72,7 +72,11 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   };
   const [type, setType] = useState<BrowseType>(filters.type);
   const [list, setList] = useState<BrowseList>(initialList);
-  const [hide, setHideState] = useState(true);
+  // "Hide marked or skipped" is remembered on its own for New releases, where it starts off: new titles are worth seeing even when already marked.
+  const [hideAll, setHideAll] = useState(true);
+  const [hideNew, setHideNew] = useState(false);
+  const newList = !filtered && list === "new";
+  const hide = newList ? hideNew : hideAll;
   const key = filtered ? `f:${toParams(filters)}` : `l:${type}/${list}`;
 
   const [pages, setPages] = useState<Record<string, Page>>(() => (first ? { [key]: first } : {}));
@@ -110,8 +114,16 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   const [passed, setPassed] = useState<Passed>(() => new Map());
   useLayoutEffect(() => { setPassed(loadPassed()); }, []);
   // Marked and skipped titles are hidden unless you turn that off; the choice is remembered on this device.
-  useEffect(() => { try { if (localStorage.getItem("typecast.hide") === "0") setHideState(false); } catch { /* storage unavailable */ } }, []);
-  const setHide = (v: boolean) => { setHideState(v); autoRuns.current = 0; try { localStorage.setItem("typecast.hide", v ? "1" : "0"); } catch { /* storage unavailable */ } };
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("typecast.hide") === "0") setHideAll(false);
+      if (localStorage.getItem("typecast.hide.new") === "1") setHideNew(true);
+    } catch { /* storage unavailable */ }
+  }, []);
+  const setHide = (v: boolean) => {
+    (newList ? setHideNew : setHideAll)(v); autoRuns.current = 0;
+    try { localStorage.setItem(newList ? "typecast.hide.new" : "typecast.hide", v ? "1" : "0"); } catch { /* storage unavailable */ }
+  };
   const autoRuns = useRef(0);
 
   // Opening a title (popup, or the full page if the popup is bypassed) can rebuild this page on the way back. Snapshot the
