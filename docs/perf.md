@@ -42,6 +42,7 @@ Causes fixed:
 - Settings (admin) waited on `listUsers` (auth admin API); the Users card now streams in behind Suspense.
 
 For you on a refresh took 2-4 s on a big library, because every reload re-ranked with a new shuffle. Since the follow-up PR, the shuffle is kept 10 minutes (`lib/foryou-salt.ts`), so a refresh within that time is served from the ranking already held; a reshuffle (first visit after 10 minutes) still takes 2-4 s.
+Library tab right after opening the app (follow-up PR): the tab bar prefetches each tab's loading screen, and Library's loading screen draws the real list from the rows the layout already holds. With the server held back 3 s, the list still showed 0.6-0.9 s after the tap on a 4x slowed CPU, about 0.2 s of that being the test tool's tap.
 To test with a big library again, seed the smoke account through the Supabase management API (`/v1/projects/<ref>/database/query`, proxy-authenticated in cloud sessions) and delete the rows afterwards.
 
 ## Open ideas (best payoff first)
