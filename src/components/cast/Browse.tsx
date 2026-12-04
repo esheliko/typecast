@@ -12,7 +12,7 @@ import PassedCell from "./PassedCell";
 import QuickMark from "./QuickMark";
 import RelatedButton from "./RelatedButton";
 import type { Nudge } from "@/lib/nudges";
-import { SORTS, convertGenres, toParams, type BrowseQuery, type Sort, type Tag } from "@/lib/browse";
+import { SORTS, convertGenres, hideRule, toParams, type BrowseQuery, type Sort, type Tag } from "@/lib/browse";
 import { img } from "@/lib/img";
 import { dueLabel } from "@/lib/upcoming";
 import { newEpLabel } from "@/lib/new-episode";
@@ -72,11 +72,14 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   };
   const [type, setType] = useState<BrowseType>(filters.type);
   const [list, setList] = useState<BrowseList>(initialList);
-  // "Hide marked or skipped" is remembered on its own for New releases, where it starts off: new titles are worth seeing even when already marked.
-  const [hideAll, setHideAll] = useState(true);
-  const [hideNew, setHideNew] = useState(false);
-  const newList = !filtered && list === "new";
-  const hide = newList ? hideNew : hideAll;
+  // Only "For you" hides what you marked or skipped, and starts that way: it is the one list of suggestions for you.
+  // Every other list (and filtered results) shows everything and only offers to hide marked titles; skipped ones are never hidden there.
+  // Each choice is remembered on this device on its own (see `hideRule`).
+  const [hideForYou, setHideForYou] = useState(true);
+  const [hideMarked, setHideMarked] = useState(false);
+  const forYouList = !filtered && list === "foryou";
+  const hide = forYouList ? hideForYou : hideMarked;
+  const rule = hideRule(forYouList, hide);
   const key = filtered ? `f:${toParams(filters)}` : `l:${type}/${list}`;
 
   const [pages, setPages] = useState<Record<string, Page>>(() => (first ? { [key]: first } : {}));
@@ -113,16 +116,15 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   const [fadeSeed, setFadeSeed] = useState(serverSalt);
   const [passed, setPassed] = useState<Passed>(() => new Map());
   useLayoutEffect(() => { setPassed(loadPassed()); }, []);
-  // Marked and skipped titles are hidden unless you turn that off; the choice is remembered on this device.
   useEffect(() => {
     try {
-      if (localStorage.getItem("typecast.hide") === "0") setHideAll(false);
-      if (localStorage.getItem("typecast.hide.new") === "1") setHideNew(true);
+      if (localStorage.getItem("typecast.hide") === "0") setHideForYou(false);
+      if (localStorage.getItem("typecast.hide.marked") === "1") setHideMarked(true);
     } catch { /* storage unavailable */ }
   }, []);
   const setHide = (v: boolean) => {
-    (newList ? setHideNew : setHideAll)(v); autoRuns.current = 0;
-    try { localStorage.setItem(newList ? "typecast.hide.new" : "typecast.hide", v ? "1" : "0"); } catch { /* storage unavailable */ }
+    (forYouList ? setHideForYou : setHideMarked)(v); autoRuns.current = 0;
+    try { localStorage.setItem(forYouList ? "typecast.hide" : "typecast.hide.marked", v ? "1" : "0"); } catch { /* storage unavailable */ }
   };
   const autoRuns = useRef(0);
 
@@ -265,8 +267,10 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
     io.observe(el); return () => io.disconnect();
   }, [more]);
 
-  const shown = (data?.items ?? []).filter((i) => !hide || !(seen.has(i.key) || skipped.has(i.key) || faded(passed, i.key, fadeSeed)));
+  const shown = (data?.items ?? []).filter((i) => !((rule.marked && seen.has(i.key)) || (rule.skipped && skipped.has(i.key)) || (rule.faded && faded(passed, i.key, fadeSeed))));
   const hiddenCount = (data?.items.length ?? 0) - shown.length;
+  // Outside For you, the note only appears when there is something marked in the list to hide.
+  const markedShown = !forYouList && !hide ? shown.filter((i) => seen.has(i.key)).length : 0;
 
   // Hidden titles leave gaps, so keep fetching until the screen is full (a few pages at most, then the scroll takes over).
   useEffect(() => { autoRuns.current = 0; }, [key]);
@@ -312,16 +316,21 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
         </label>}
       </div>
       {/* Quiet, and only when it has something to say: what is being left out, and the one tap that brings it back. */}
-      {(hiddenCount > 0 || !hide) && (
+      {forYouList ? (hiddenCount > 0 || !hide) && (
         <p className="small muted hid-note">
           {hide ? `${hiddenCount} hidden: you already marked or skipped ${hiddenCount === 1 ? "it" : "them"}.` : "Including titles you marked or skipped."}{" "}
           <button type="button" className="linkish" aria-pressed={!hide} onClick={() => setHide(!hide)}>{hide ? "Show" : "Hide again"}</button>
+        </p>
+      ) : (hiddenCount > 0 || markedShown > 0) && (
+        <p className="small muted hid-note">
+          {hide ? `${hiddenCount} hidden: you already marked ${hiddenCount === 1 ? "it" : "them"}.` : `${markedShown} ${markedShown === 1 ? "is" : "are"} already in your library.`}{" "}
+          <button type="button" className="linkish" aria-pressed={hide} onClick={() => setHide(!hide)}>{hide ? "Show" : "Hide marked"}</button>
         </p>
       )}
       {filtered && <h2>{routing ? <span><span className="spin" />Updating</span> : "Filtered results"}</h2>}
       {data?.notice && <p className="small muted" style={{ margin: "8px 0 0" }}>{data.notice}</p>}
 
-      {shown.length > 0 && <ul className="grid">{shown.map((it) => <PassedCell key={it.key} k={it.key} track={hide}><Poster it={it} skippable /></PassedCell>)}</ul>}
+      {shown.length > 0 && <ul className="grid">{shown.map((it) => <PassedCell key={it.key} k={it.key} track={rule.faded}><Poster it={it} skippable /></PassedCell>)}</ul>}
       {state === "idle" && data && shown.length === 0 && (
         <p className="muted" style={{ marginTop: 20 }}>{hiddenCount ? "Everything loaded so far is hidden." : filtered ? "Nothing matches those filters. Try removing one." : "Nothing in this list."}</p>
       )}

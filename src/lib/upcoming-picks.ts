@@ -13,7 +13,8 @@ const DAY = 24 * 3600, WEEK = 7 * DAY;
 const SEEDS = 12;
 /** Most undated connected titles checked for "in production" (one cached TMDB detail call each). */
 const UNDATED = 10;
-const PAGE = 20;
+/** Your picks per Browse "Upcoming" page, next to a page (20) of the most anticipated. */
+const MINE = 10;
 
 /** An upcoming pick: a Browse card plus its release day and a short reason for the Library row. */
 /** `connected`: a franchise you watched or people you follow are behind it. */
@@ -174,25 +175,25 @@ async function build(type: MediaType, lib: LibItem[], today: string, connP: Prom
 }
 
 /**
- * One page of the Browse "Upcoming" list: up to 20 of your picks alternating with a page of the most anticipated releases
- * (`blendUpcoming`). With nothing to learn from, only the most anticipated, with a note.
+ * One page of the Browse "Upcoming" list: a page of the most anticipated releases with up to 10 of your picks woven in, one
+ * after every two (`blendUpcoming`). Titles in your library are not left out of the popular side: Browse hides marked titles
+ * only when you ask. With nothing to learn from, only the most anticipated, with a note.
  */
 export async function upcomingPage(type: BrowseType, page: number, lib: LibItem[], country: string, memoOwner?: string): Promise<{ items: BrowseItem[]; more: boolean; notice?: string }> {
   if (type === "all") {
     const [m, t] = await Promise.all([upcomingPage("movie", page, lib, country, memoOwner), upcomingPage("tv", page, lib, country, memoOwner)]);
     return { items: interleave(m.items, t.items), more: m.more || t.more, notice: m.notice && t.notice ? m.notice : undefined };
   }
-  // Both halves fail soft: one that errors just adds nothing (both failing is an error).
+  // Both sides fail soft: one that errors just adds nothing (both failing is an error).
   const [all, pop] = await Promise.all([
     upcomingPicks(type, lib, country, memoOwner).catch(() => null),
     browse("soon", type, page).catch(() => null),
   ]);
   if (!all && !pop) throw new Error("upcoming: no source answered");
   const picks = all ?? [], popular = pop ?? { items: [], more: false };
-  const skip = new Set([...lib.map((l) => l.key), ...picks.map((p) => p.key)]);
-  const items = blendUpcoming(picks.slice((page - 1) * PAGE, page * PAGE), popular.items, skip);
+  const items = blendUpcoming(picks.slice((page - 1) * MINE, page * MINE), popular.items, new Set(picks.map((p) => p.key)));
   const notice = picks.length ? undefined : "Mark a few titles you have watched or want to watch and this list mixes in what is coming that fits your taste. Showing the most anticipated for now.";
-  return { items, more: page * PAGE < picks.length || popular.more, notice };
+  return { items, more: page * MINE < picks.length || popular.more, notice };
 }
 
 /** The few best picks across films and series, for the Library's Upcoming section. Never throws. */
