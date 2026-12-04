@@ -1760,7 +1760,8 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .lib-row .row-line { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; }
 .lib-row .row-sub { display: block; flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; }
 .lib-row .row-line .pill { flex: none; margin: 0; padding: 0 7px; line-height: 1.5; }
-.lib-meta { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 30px; }
+/* Wraps on narrow phones (or large text): stars + place chip + Next ✓ + the three marks can be wider than the row, and the last mark (Watched) was clipped off. The marks drop to their own line, still at the right end. */
+.lib-meta { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 30px; }
 .lib-meta .pill { flex: none; max-width: 100%; }
 .lib-meta .pill-flip { min-height: 26px; position: relative; }
 .lib-meta .pill-flip::after { content: ""; position: absolute; inset: -9px -4px; }
