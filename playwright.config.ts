@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { smokeWorkers } from "./tests/smoke/account-rules";
 
 /**
  * Smoke tests: sign in as a dedicated test user and load every main page against a real build (`npm run build && npm run smoke`).
@@ -10,7 +11,10 @@ export default defineConfig({
   testDir: "tests/smoke",
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
-  workers: 1, // behaviour + smoke write to ONE shared test user, so they never run side by side
+  // Behaviour + smoke write to the test user, so two workers never share one. Default: one worker (always on the shared SMOKE_EMAIL account).
+  // SMOKE_WORKERS=2 (CI's `core` run) gives each worker its own temporary account (needs SUPABASE_SERVICE_ROLE_KEY; global-setup.ts), so the
+  // two spec files run side by side. Never fullyParallel: tests inside a file still run in order, on one worker and one account.
+  workers: smokeWorkers(process.env.SMOKE_WORKERS, Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL)),
   // `core` (behaviour + smoke, mutates the test user) and `visual` (only reads pages) can be run as two concurrent invocations in CI:
   // `--project=core` and `--project=visual` with SMOKE_SKIP_SETUP=1 on the second. Plain `npm run smoke` runs both, one after the other.
   projects: [

@@ -107,12 +107,16 @@ jobs:
         if: steps.changes.outputs.full == 'true'
         run: |
           if [ -z "$SMOKE_EMAIL" ] || [ -z "$SMOKE_PASSWORD" ]; then echo "::warning::SMOKE_EMAIL/SMOKE_PASSWORD secrets missing: only signed-out pages are smoke-tested. See DEPLOYING.md > Smoke test."; fi
-          # One server, two concurrent runs: `core` (behaviour + smoke) writes to the shared test user so it stays on one worker;
-          # `visual` only reads pages, so it runs beside it. SMOKE_SKIP_SETUP keeps visual from seeding or cleaning up under core.
+          # One server, two concurrent runs: `core` (behaviour + smoke) and `visual` (only reads pages). SMOKE_SKIP_SETUP keeps visual from
+          # seeding or cleaning up under core on the shared-account fallback. `core` writes to its test user: with a working service-role key
+          # its two spec files run on two workers, each with its OWN temporary account (tests in a file still run in order); otherwise one worker.
           npm run start -- -p 3100 > server.log 2>&1 &
+          workers=1
+          if [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] && node tests/smoke/service-key-ok.mjs; then workers=2; fi
+          echo "core: $workers worker(s)"
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3100/login && break; sleep 1; done
           export SMOKE_BASE_URL=http://localhost:3100
-          npx playwright test --project=core --trace off & core=$!
+          SMOKE_WORKERS=$workers npx playwright test --project=core --trace off & core=$!
           SMOKE_SKIP_SETUP=1 npx playwright test --project=visual --trace off & visual=$!
           rc=0
           wait $core || rc=1

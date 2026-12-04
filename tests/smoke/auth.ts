@@ -1,3 +1,4 @@
+import "./worker-account"; // first: picks this worker's own account when setup made one per worker
 import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
@@ -8,10 +9,10 @@ const authFile = (userId: string) => path.join(".smoke-auth", `${userId}.json`);
 const currentFile = () => (process.env.SMOKE_AUTH_FILE && fs.existsSync(process.env.SMOKE_AUTH_FILE) ? process.env.SMOKE_AUTH_FILE : null);
 export function clearLogin(userId: string) { fs.rmSync(authFile(userId), { force: true }); }
 
-async function uiLogin(page: Page) {
+async function uiLogin(page: Page, email = process.env.SMOKE_EMAIL!, password = process.env.SMOKE_PASSWORD!) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(process.env.SMOKE_EMAIL!);
-  await page.getByLabel("Password").fill(process.env.SMOKE_PASSWORD!);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
 }
@@ -28,18 +29,20 @@ export async function signIn(page: Page) {
   await uiLogin(page);
 }
 
-/** One real login through the UI (the same one the tests used to do each), saved for `signIn`. Called once by global setup of the core run. */
-export async function saveLogin(baseURL: string, userId: string) {
+/** One real login through the UI (the same one the tests used to do each), saved for `signIn`. Called by global setup, once per account.
+ *  Returns the file; without `creds` it signs in as SMOKE_EMAIL and points SMOKE_AUTH_FILE at the file (workers inherit it). */
+export async function saveLogin(baseURL: string, userId: string, creds?: { email: string; password: string }) {
   const file = authFile(userId);
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH, args: ["--no-sandbox"] } : {});
   try {
     const ctx = await browser.newContext({ baseURL });
     const page = await ctx.newPage();
-    await uiLogin(page);
+    await uiLogin(page, creds?.email, creds?.password);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     await ctx.storageState({ path: file });
-    process.env.SMOKE_AUTH_FILE = file; // workers inherit it
+    if (!creds) process.env.SMOKE_AUTH_FILE = file; // workers inherit it
   } finally {
     await browser.close();
   }
+  return file;
 }
