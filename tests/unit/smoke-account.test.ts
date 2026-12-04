@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSmokeAccount, isStaleSmokeAccount, smokeEmail, STALE_AFTER_MS } from "../smoke/account-rules";
+import { accountFor, isSmokeAccount, isStaleSmokeAccount, smokeEmail, smokeWorkers, STALE_AFTER_MS } from "../smoke/account-rules";
 
 const now = Date.parse("2026-11-12T12:00:00Z");
 const ago = (ms: number) => new Date(now - ms).toISOString();
@@ -28,4 +28,23 @@ test("a real user is never stale, however old", () => {
   assert.equal(isStaleSmokeAccount("esheliko@gmail.com", ago(365 * 24 * 3600_000), now), false);
   assert.equal(isStaleSmokeAccount("smoke-a1b2c3d4@example.com", null, now), false);
   assert.equal(isStaleSmokeAccount("smoke-a1b2c3d4@example.com", "not a date", now), false);
+});
+
+test("smokeWorkers: more than one worker only when asked for AND every worker can get its own account", () => {
+  assert.equal(smokeWorkers(undefined, true), 1);
+  assert.equal(smokeWorkers("2", false), 1, "shared SMOKE_EMAIL account: always one worker");
+  assert.equal(smokeWorkers("2", true), 2);
+  assert.equal(smokeWorkers("1", true), 1);
+  assert.equal(smokeWorkers("abc", true), 1);
+  assert.equal(smokeWorkers("1.5", true), 1);
+  assert.equal(smokeWorkers("16", true), 4, "capped");
+});
+test("accountFor: worker N gets account N; none outside a worker or without per-worker accounts; never a shared one", () => {
+  const list = JSON.stringify([{ email: "a", password: "p", userId: "u0" }, { email: "b", password: "q", userId: "u1" }]);
+  assert.equal(accountFor(undefined, "0"), null);
+  assert.equal(accountFor(list, undefined), null, "setup/teardown (main process)");
+  assert.equal(accountFor(list, "0")!.userId, "u0");
+  assert.equal(accountFor(list, "1")!.userId, "u1");
+  assert.throws(() => accountFor(list, "2"), /no temporary account for worker 2/);
+  assert.throws(() => accountFor(list, "x"));
 });

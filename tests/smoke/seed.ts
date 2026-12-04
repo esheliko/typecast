@@ -1,3 +1,4 @@
+import "./worker-account"; // first: picks this worker's own account when setup made one per worker
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 type SB = SupabaseClient;
@@ -55,11 +56,10 @@ export function configured() {
 }
 
 /** Signed-in Supabase client for the smoke user. Refuses anything that does not look like a dedicated test account. */
-export async function smokeClient() {
-  const email = process.env.SMOKE_EMAIL!;
+export async function smokeClient(email = process.env.SMOKE_EMAIL!, password = process.env.SMOKE_PASSWORD!) {
   if (!/smoke|test/i.test(email)) throw new Error(`SMOKE_EMAIL must be a dedicated test account (its address must contain "smoke" or "test"); got ${email}`);
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
-  const { data, error } = await sb.auth.signInWithPassword({ email, password: process.env.SMOKE_PASSWORD! });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !data.user) throw new Error(`Smoke user cannot sign in: ${error?.message}`);
   return { sb, userId: data.user.id };
 }
