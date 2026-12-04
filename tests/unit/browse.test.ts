@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseBrowse, toParams, isActive, interleave, blendUpcoming, convertGenres, genresFor, mergeGenres } from "../../src/lib/browse";
+import { parseBrowse, toParams, isActive, interleave, blendUpcoming, hideRule, convertGenres, genresFor, mergeGenres } from "../../src/lib/browse";
 
 test("an empty query is the default and not active", () => {
   const q = parseBrowse({});
@@ -83,8 +83,15 @@ test("film length: parsed, round-trips, and never applies to series", () => {
   assert.equal(isActive(parseBrowse({ len: "long" })), true);
 });
 
-test("blendUpcoming alternates picks with popular, picks first, skipping library and pick repeats", () => {
+test("blendUpcoming: two popular then one pick, skipping pick repeats; either side fills when the other runs out", () => {
   const k = (...ks: string[]) => ks.map((key) => ({ key }));
-  assert.deepEqual(blendUpcoming(k("p1", "p2"), k("x", "p9", "lib", "y", "z"), new Set(["p9", "lib"])).map((i) => i.key), ["p1", "x", "p2", "y", "z"]);
-  assert.deepEqual(blendUpcoming([], k("x"), new Set()).map((i) => i.key), ["x"]);
+  assert.deepEqual(blendUpcoming(k("p1", "p2"), k("a", "p9", "b", "c", "d"), new Set(["p9"])).map((i) => i.key), ["a", "b", "p1", "c", "d", "p2"]);
+  assert.deepEqual(blendUpcoming(k("p1", "p2"), k("a"), new Set()).map((i) => i.key), ["a", "p1", "p2"]);
+  assert.deepEqual(blendUpcoming([], k("x", "y", "z"), new Set()).map((i) => i.key), ["x", "y", "z"]);
+});
+
+test("hideRule: only For you hides skipped and fades; other lists hide marked only when switched on", () => {
+  assert.deepEqual(hideRule(true, true), { marked: true, skipped: true, faded: true });
+  assert.deepEqual(hideRule(false, true), { marked: true, skipped: false, faded: false });
+  assert.deepEqual(hideRule(false, false), { marked: false, skipped: false, faded: false });
 });

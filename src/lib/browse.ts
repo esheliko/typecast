@@ -133,12 +133,24 @@ export function interleave<T extends { key: string }>(a: T[], b: T[]): T[] {
 }
 
 /**
- * One page of Browse "Upcoming": your picks for this page alternating with the most anticipated releases, so the list is
- * half "for you", half "what everyone is waiting for". A popular title that is also one of your picks (on any page) or
- * already in your library is left out of the popular half. Your picks lead.
+ * What a Browse grid leaves out, with its hide switch `on`. Only "For you" (a list of suggestions for you) hides marked and
+ * skipped titles and fades the ones you keep scrolling past; every other list and filtered results hide only marked titles,
+ * never skipped ones. Owner, 2026-12-04.
+ */
+export function hideRule(forYou: boolean, on: boolean): { marked: boolean; skipped: boolean; faded: boolean } {
+  return { marked: on, skipped: forYou && on, faded: forYou && on };
+}
+
+/**
+ * One page of Browse "Upcoming": mostly the most anticipated releases (what everyone is waiting for), with one of your
+ * picks after every two of them. A popular title that is also one of your picks (on any page) is left out of the popular
+ * side, so nothing shows twice. Whatever one side runs out of, the other fills. Owner, 2026-12-04: popular leads.
  */
 export function blendUpcoming<T extends { key: string }>(mine: T[], popular: T[], skip: Set<string>): T[] {
-  return interleave(mine, popular.filter((x) => !skip.has(x.key)));
+  const pop = popular.filter((x) => !skip.has(x.key)), out: T[] = [], seen = new Set<string>();
+  const add = (x: T | undefined) => { if (x && !seen.has(x.key)) { seen.add(x.key); out.push(x); } };
+  for (let i = 0, j = 0; i < pop.length || j < mine.length;) { add(pop[i++]); add(pop[i++]); add(mine[j++]); }
+  return out;
 }
 
 /**
