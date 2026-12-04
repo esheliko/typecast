@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import DetailOrder from "@/components/DetailOrder";
 import ChangePassword from "@/components/ChangePassword";
 import InstallButton from "@/components/InstallButton";
@@ -20,7 +21,6 @@ export const metadata = { title: "Settings" };
 export default async function Setup() {
   const [profile, { data }, cal] = await Promise.all([getProfile(), supabaseServer().then((sb) => sb.auth.getClaims()), getCalendarToken()]);
   const admin = isAdminEmail(data?.claims?.email as string | undefined);
-  const users = admin ? await listUsers().catch(() => null) : null;
   return (
     <div className="page">
       <h2>Preferences</h2>
@@ -32,7 +32,7 @@ export default async function Setup() {
       </div>
       <h2>Import and sync</h2>
       <div className="card set"><LetterboxdPanel link={profile.letterboxd} />{cal.available && <CalendarFeed initial={cal.token} />}</div>
-      {admin && <><h2>Users</h2>{users ? <div className="card set"><ManageUsers users={users} /></div> : <p className="muted small">Couldn&apos;t load users. Check that SUPABASE_SERVICE_ROLE_KEY is set.</p>}<CpuLine /></>}
+      {admin && <><h2>Users</h2><Suspense fallback={<div className="card set" aria-busy="true"><div className="srow"><span className="muted">Loading users…</span></div></div>}><Users /></Suspense><CpuLine /></>}
       <h2>Account</h2>
       <div className="card set">
         <div className="srow"><span>Signed in</span><span className="sval"><span>{data?.claims?.email as string | undefined}</span></span></div>
@@ -45,6 +45,12 @@ export default async function Setup() {
       <p className="foot">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is provided by JustWatch.</p>
     </div>
   );
+}
+
+/** Admin only. Streams in after the rest of Settings: listing users is a round trip to the auth admin API and used to hold up the whole page. */
+async function Users() {
+  const users = await listUsers().catch(() => null);
+  return users ? <div className="card set"><ManageUsers users={users} /></div> : <p className="muted small">Couldn&apos;t load users. Check that SUPABASE_SERVICE_ROLE_KEY is set.</p>;
 }
 
 /** Admin only: the server CPU this app measured (docs/features/cpu-budget.md). Shows the last totals this server instance heard; nothing when unknown. */
