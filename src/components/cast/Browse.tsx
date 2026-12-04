@@ -19,6 +19,7 @@ import { newEpLabel } from "@/lib/new-episode";
 import { faded, loadPassed, type Passed } from "@/lib/passed";
 import { STATUS_LABEL, type BrowseItem, type BrowseList, type BrowseType } from "@/lib/types";
 import { ImdbRate } from "@/components/ImdbRate";
+import { keptSalt, saltCookie } from "@/lib/foryou-salt";
 
 const LISTS: { k: BrowseList; label: string; tv?: string }[] = [
   { k: "foryou", label: "For you" },
@@ -157,12 +158,19 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
     requestAnimationFrame(step);
   }, []);
 
-  // A refresh of "For you" reshuffles the whole grid, so the old scroll position points at nothing familiar: start at the top.
+  // Keep this visit's For you shuffle for 10 minutes, so a refresh soon after shows the same picks at once (lib/foryou-salt.ts).
+  useEffect(() => {
+    if (list !== "foryou" || filtered) return;
+    try { if (keptSalt(document.cookie.match(/(?:^|; )tc_fy=(\d+)/)?.[1]) !== salt) document.cookie = saltCookie(salt); } catch { /* cookies blocked */ }
+  }, [list, salt, filtered]);
+  // A refresh of "For you" that reshuffled the grid leaves the old scroll position pointing at nothing familiar: start at the top.
+  // A refresh within the kept 10 minutes shows the same picks, so the usual scroll restore applies.
   // Flags the page so ScrollKeeper (which would put you back) stands down, and stops the browser's own restore.
   useLayoutEffect(() => {
     if (restored.current || initialList !== "foryou") return;
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     if (nav?.type !== "reload") return;
+    if (keptSalt(document.cookie.match(/(?:^|; )tc_fy=(\d+)/)?.[1]) === serverSalt) return; // same picks as before the refresh
     document.documentElement.dataset.freshView = "1";
     const prev = history.scrollRestoration;
     try { history.scrollRestoration = "manual"; } catch { /* unsupported */ }

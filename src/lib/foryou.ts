@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { browse, browseItem, genreList, getTitleImdbId, tmdb } from "./tmdb";
 import { getImdbRatings, hasOmdbKey, peekImdbRatings } from "./imdb-rating";
 import { createTtlMemo } from "./ttl-memo";
+import { FY_KEEP_S } from "./foryou-salt";
 import { interleave } from "./browse";
 import { decayByFranchise } from "./franchise";
 import { buildProfile, extraParam, howOf, parseExtras, personMatches, posWeight, rerank, sampleSeeds, scorePool, seedWeight, topGenres, whyText, type Cand, type How, type Pooled, type Profile, type Seed, type Without } from "./foryou-rank";
@@ -25,7 +26,7 @@ async function each<T>(xs: T[], n: number, fn: (x: T) => Promise<void>) {
 }
 type Out = { items: BrowseItem[]; more: boolean; notice?: string };
 /** The ranked order of one visit (user, kind, salt, library state), kept a few minutes so pages 2, 3... only slice it instead of ranking again. */
-const ranked = createTtlMemo<Promise<(page: number) => Promise<Out>>>(4 * 60_000, 40);
+const ranked = createTtlMemo<Promise<(page: number) => Promise<Out>>>(FY_KEEP_S * 1000, 40);
 /** Waits for `p`, but never longer than `ms`: whatever has arrived by then is used. */
 const withBudget = (p: Promise<unknown>, ms: number) => Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
 
