@@ -20,9 +20,15 @@ export function orderWatching(items: LibItem[]): LibItem[] {
 }
 
 /** "Mar 2025": the month a title was watched. Fixed locale and UTC so the server render and the browser agree. */
+// One formatter for every row: toLocaleDateString builds a new one per call, which cost a phone about a quarter of a second per Library open.
+let monthFmt: Intl.DateTimeFormat | null = null;
+const months = new Map<number, string>();
 export function watchedMonth(ms: number | null | undefined): string | null {
   if (!ms) return null;
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+  const d = new Date(ms), key = d.getUTCFullYear() * 12 + d.getUTCMonth();
+  let s = months.get(key);
+  if (s === undefined) { monthFmt ??= new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }); s = monthFmt.format(d); months.set(key, s); }
+  return s;
 }
 
 /** The Library's extra filters (the Filter popover). Empty string / false = off. Kept in the URL as `m`, `n`, `wy`, `dc`. */

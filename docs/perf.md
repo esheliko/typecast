@@ -27,6 +27,23 @@ Last sweep: PR #190 (merged 2026-11-27), done in two rounds. This file records h
 
 These were unchanged: For you (on the smoke account's small library), switching season, opening an episode, Cast by season, the popups, Library and Watching.
 
+## Result of the 2026-12-04 pass (big library)
+Real libraries are 230-740 titles; the smoke account has one, so earlier sweeps never saw this. Measured with 680 titles seeded into the smoke account (removed after), phone viewport, CPU x4, local `next start` of `main` vs the branch:
+
+| Flow | Before | After |
+|---|---|---|
+| Tap Library tab | 2.0-5.3 s, then the next tap often hung 30 s+ | 0.4-2.1 s |
+| Tap Settings right after Library | 1.3-5.1 s | 1.0-1.1 s |
+
+Causes fixed:
+- Library rendered and hydrated every row at once. `LibraryList` now renders 40 rows, then adds 80 per idle slot (`useGrowing`).
+- Every row asked for its IMDb score on mount: ~20 `/api/imdb` batches per Library open, tail 8 s, which also held up the next pages. `ImdbRate` now asks only when the badge is within 400 px of the screen.
+- `watchedMonth` built a new date formatter per row (~0.25 s of phone CPU per open); one formatter, results kept per month.
+- Settings (admin) waited on `listUsers` (auth admin API); the Users card now streams in behind Suspense.
+
+Still slow, not changed: For you on a refresh takes 2-4 s on a big library, because every reload re-ranks with a new shuffle (stage C alone may wait up to `SECOND_PASS_MS`).
+To test with a big library again, seed the smoke account through the Supabase management API (`/v1/projects/<ref>/database/query`, proxy-authenticated in cloud sessions) and delete the rows afterwards.
+
 ## Open ideas (best payoff first)
 1. **The double load on a hard refresh or a shared link to a title.**
    - `RestorePopup` (`components/Modal.tsx`) replays navigation on a hard load: `router.replace` to the page underneath, then a push to the popup.

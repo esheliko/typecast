@@ -139,6 +139,30 @@ const LibRow = memo(function LibRow({ l }: { l: LibItem }) {
   );
 });
 
+/** Rows in the first paint; the rest are added a batch at a time while the browser is idle. */
+const FIRST_ROWS = 40, MORE_ROWS = 80;
+
+/**
+ * How many rows to render. A big library (hundreds of titles, each row with stars, marks and buttons) rendered and hydrated in one go blocked a phone
+ * for well over a second on every open of Library. The first rows render with the page; the rest follow in idle-time batches, so scrolling, Back to a
+ * deep position (ScrollKeeper waits for the height) and Ctrl-F still reach every row within a moment.
+ */
+function useGrowing(total: number, view: string): number {
+  const [n, setN] = useState(FIRST_ROWS);
+  // Another chip or kind is a new list: start small again so the switch is instant.
+  const [seen, setSeen] = useState(view);
+  if (seen !== view) { setSeen(view); setN(FIRST_ROWS); }
+  useEffect(() => {
+    if (n >= total) return;
+    const grow = () => setN((x) => x + MORE_ROWS);
+    // Safari has no requestIdleCallback: a short timer still lets the browser paint and take taps between batches.
+    if (typeof window.requestIdleCallback === "function") { const id = window.requestIdleCallback(grow, { timeout: 300 }); return () => window.cancelIdleCallback(id); }
+    const id = window.setTimeout(grow, 30);
+    return () => window.clearTimeout(id);
+  }, [n, total]);
+  return n;
+}
+
 /** What an empty list says, by why it is empty: an empty tab, a rating filter with no hits, a kind with none. One line of why, then what to do. */
 const TAB_EMPTY: Record<Status, { line: string; cta: string }> = {
   watchlist: { line: "Your to-watch list is empty. Tap the bookmark on any title to save it for later.", cta: "Find something to save" },
@@ -168,6 +192,7 @@ function EmptyList({ filter, filtered, kind, onAll, onClearFilters }: { filter: 
 export default memo(function LibraryList({ items, filter = "all", filtered = false, kind = "all", onAll, onClearFilters }: { items: LibItem[]; filter?: Status | "all"; filtered?: boolean; kind?: "all" | "movie" | "tv"; onAll?: () => void; onClearFilters?: () => void }) {
   const [q, setQ] = useState("");
   const list = items.filter((l) => matchesQuery(l, q));
+  const shown = useGrowing(list.length, `${filter}|${kind}`);
   return (
     <>
       {items.length > 5 && <div className="field lib-find"><input type="search" aria-label="Filter library" placeholder="Filter by title, year or note" value={q} onChange={(e) => setQ(e.target.value)} /></div>}
@@ -176,7 +201,7 @@ export default memo(function LibraryList({ items, filter = "all", filtered = fal
         ? <p className="muted" style={{ marginTop: 20 }}>Nothing in this list matches “{q.trim()}”. <button type="button" className="linkish" onClick={() => setQ("")}>Clear the filter</button></p>
         : <EmptyList filter={filter} filtered={filtered} kind={kind} onAll={onAll} onClearFilters={onClearFilters} />) : (
         <div className="card" style={{ marginTop: 14 }}><ul className="rows">
-          {list.map((l) => <LibRow key={l.key} l={l} />)}
+          {(shown < list.length ? list.slice(0, shown) : list).map((l) => <LibRow key={l.key} l={l} />)}
         </ul></div>
       )}
     </>
