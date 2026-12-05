@@ -15,7 +15,7 @@ test("smokeEmail refuses tokens that would not match the pattern", () => {
   assert.throws(() => smokeEmail("x/../../../1234"));
 });
 test("isSmokeAccount never matches a real-looking address", () => {
-  for (const e of ["esheliko@gmail.com", "smoke@example.com", "smoke-abc@example.com", "smoke-a1b2c3d4@gmail.com", "xsmoke-a1b2c3d4@example.com", "smoke-a1b2c3d4@example.com.evil.io", "", null, undefined])
+  for (const e of ["owner@gmail.com", "smoke@example.com", "smoke-abc@example.com", "smoke-a1b2c3d4@gmail.com", "xsmoke-a1b2c3d4@example.com", "smoke-a1b2c3d4@example.com.evil.io", "", null, undefined])
     assert.equal(isSmokeAccount(e), false, String(e));
 });
 test("only smoke accounts older than the limit are stale", () => {
@@ -25,7 +25,7 @@ test("only smoke accounts older than the limit are stale", () => {
   assert.equal(isStaleSmokeAccount(e, ago(5 * 60_000), now), false); // a run in progress
 });
 test("a real user is never stale, however old", () => {
-  assert.equal(isStaleSmokeAccount("esheliko@gmail.com", ago(365 * 24 * 3600_000), now), false);
+  assert.equal(isStaleSmokeAccount("owner@gmail.com", ago(365 * 24 * 3600_000), now), false);
   assert.equal(isStaleSmokeAccount("smoke-a1b2c3d4@example.com", null, now), false);
   assert.equal(isStaleSmokeAccount("smoke-a1b2c3d4@example.com", "not a date", now), false);
 });
