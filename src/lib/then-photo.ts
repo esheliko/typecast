@@ -33,6 +33,20 @@ export function hashDistance(a: string, b: string): number {
   return d;
 }
 
+/**
+ * The smallest copy of a picture worth hashing: a 9x8 hash needs few pixels, and decoding is the CPU cost (docs/features/cpu-budget.md).
+ * TMDB serves every size of one file (w92); Fandom scales on request (`scale-to-width-down/N`). Any other address is used as it is
+ * (search thumbnails are already small).
+ */
+export function hashUrl(u: string): string {
+  if (/^https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|h\d+|original)\//.test(u)) return u.replace(/\/t\/p\/(?:w\d+|h\d+|original)\//, "/t/p/w92/");
+  if (/^https:\/\/static\.wikia\.nocookie\.net\//.test(u)) {
+    if (/\/scale-to-width-down\/\d+/.test(u)) return u.replace(/\/scale-to-width-down\/\d+/, "/scale-to-width-down/96");
+    return u.replace(/\/revision\/latest(\?|$)/, "/revision/latest/scale-to-width-down/96$1");
+  }
+  return u;
+}
+
 /** At or below this many differing bits (of 64) two photos are treated as the same picture (a crop, resize or re-encode of it). */
 export const SAME_PHOTO_BITS = 18;
 

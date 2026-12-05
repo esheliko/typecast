@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { atLeast, blocked, budgetMs, DEFAULT_BUDGET_MIN, levelFor, levelFromCookie, parseLevel } from "../../src/lib/cpu-level";
+import { atLeast, blocked, budgetMs, cycleDay, DEFAULT_BUDGET_MIN, levelFor, levelFromCookie, parseLevel, windowStart } from "../../src/lib/cpu-level";
 
 const B = 150 * 60_000; // a 150-minute budget
 
-test("levels climb with the 31-day total", () => {
+test("levels climb with the window total", () => {
   assert.equal(levelFor(0, 0, B), "ok");
   assert.equal(levelFor(0, B * 0.59, B), "ok");
   assert.equal(levelFor(0, B * 0.6, B), "lean");
@@ -42,6 +42,30 @@ test("what each level turns away", () => {
   assert.equal(blocked("stop", "/api/search"), true);
   assert.equal(blocked("stop", "/login"), false);
   assert.equal(blocked("stop", "/offline"), false);
+});
+
+test("stop never blocks marks (server actions) or the calendar feed", () => {
+  assert.equal(blocked("stop", "/library", true), false);
+  assert.equal(blocked("stop", "/watching", true), false);
+  assert.equal(blocked("stop", "/cal/abc123.ics"), false);
+  assert.equal(blocked("stop", "/calendar"), true);
+  assert.equal(blocked("stop", "/library", false), true);
+  assert.equal(blocked("low", "/api/glimpse/infos", true), true);
+});
+
+test("the window starts on the cycle day, else rolls", () => {
+  const at = (s: string) => new Date(s + "T12:00:00Z");
+  assert.equal(windowStart(at("2026-12-05"), null), null);
+  assert.equal(windowStart(at("2026-12-05"), 29), "2026-11-29");
+  assert.equal(windowStart(at("2026-12-29"), 29), "2026-12-29");
+  assert.equal(windowStart(at("2026-12-30"), 29), "2026-12-29");
+  assert.equal(windowStart(at("2026-01-03"), 12), "2025-12-12");
+  assert.equal(windowStart(at("2026-03-01"), 1), "2026-03-01");
+  assert.equal(cycleDay("12"), 12);
+  assert.equal(cycleDay("0"), null);
+  assert.equal(cycleDay("29"), null);
+  assert.equal(cycleDay("x"), null);
+  assert.equal(cycleDay(undefined), null);
 });
 
 test("level from the cookie string; anything unknown is ok", () => {

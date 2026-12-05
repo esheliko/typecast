@@ -60,5 +60,5 @@ function CpuLine() {
   const min = (ms: number) => Math.round(ms / 6000) / 10;
   const level = cpuLevel();
   const note = { ok: "", lean: " · saving: background loading is off", low: " · saving: extras are off", stop: " · resting" }[level];
-  return <p className="muted small">Server CPU: {min(t.today)} min today, {min(t.month)} of {min(t.budget)} min in the last 31 days{note}.</p>;
+  return <p className="muted small">Server CPU: {min(t.today)} min today, {min(t.month)} of {min(t.budget)} min {t.since ? `since ${t.since}` : "in the last 30 days"}{note}.</p>;
 }
