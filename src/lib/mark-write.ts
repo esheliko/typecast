@@ -42,17 +42,18 @@ export function progressCleanup(progress: { s: number; e: number } | null, flag:
   return progressPassed(progress, { s: flag.new_episode_s, e: flag.new_episode_e ?? 1 }) ? NEW_EP_CLEARED : {};
 }
 
-const CLEANUP_COLS = [...Object.keys(NEW_EP_CLEARED), ...Object.keys(STOPPED_CLEARED)];
+const GROUPS = [Object.keys(NEW_EP_CLEARED), Object.keys(STOPPED_CLEARED)];
 
 /**
- * Did a write fail because a clean-up column is missing (migrations 0008 / 0010 not applied to that database)? Then the
- * caller retries once with `withoutCleanup`: the mark itself must never be lost to an optional column.
+ * Did a write fail because a clean-up column is missing (migration 0008 or 0010 not applied to that database)? Then the
+ * caller retries with `withoutCleanup`: the mark itself must never be lost to an optional column.
  */
 export function missingCleanupColumn(message: string | undefined | null): boolean {
-  return !!message && CLEANUP_COLS.some((c) => message.includes(c));
+  return !!message && GROUPS.some((g) => g.some((c) => message.includes(c)));
 }
 
-/** The same row without the clean-up columns. */
-export function withoutCleanup(row: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(row).filter(([k]) => !CLEANUP_COLS.includes(k)));
+/** The same row without the clean-up group the error names (all clean-up columns when no message is given). */
+export function withoutCleanup(row: Record<string, unknown>, message?: string | null): Record<string, unknown> {
+  const drop = GROUPS.filter((g) => !message || g.some((c) => message.includes(c))).flat();
+  return Object.fromEntries(Object.entries(row).filter(([k]) => !drop.includes(k)));
 }

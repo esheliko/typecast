@@ -43,8 +43,9 @@ async function writeStatus(item: Single, status: Status | null, priority?: Prior
     // ONE write: the row also settles the new-episode flag and a film's stopped time (lib/mark-write.ts).
     const row = statusRow(user.id, item, status, priority, new Date().toISOString());
     const up = (r: Record<string, unknown>) => sb.from("library_items").upsert(r, { onConflict: "user_id,tmdb_type,tmdb_id" });
-    let { error } = await up(row);
-    if (error && missingCleanupColumn(error.message)) ({ error } = await up(withoutCleanup(row)));
+    let r = row, { error } = await up(r);
+    // At most one retry per clean-up group: drop only the group whose column is missing.
+    for (let i = 0; i < 2 && error && missingCleanupColumn(error.message); i++) ({ error } = await up((r = withoutCleanup(r, error.message))));
     if (error) throw dbError(error);
   }
 }
@@ -129,8 +130,8 @@ export async function setProgress(type: MediaType, id: number, season: number, e
   // Progress at or past the new episode settles the flag in the same write.
   const values = { progress_season: season, progress_episode: episode, ...(data?.status !== "watched" ? { watched_at: new Date().toISOString() } : {}), ...progressCleanup({ s: season, e: episode }, data) };
   const upd = (v: Record<string, unknown>) => sb.from("library_items").update({ ...v, updated_at: new Date().toISOString() }).eq("user_id", user.id).match(where(type, id));
-  let { error } = await upd(values);
-  if (error && missingCleanupColumn(error.message)) ({ error } = await upd(withoutCleanup(values)));
+  let v: Record<string, unknown> = values, { error } = await upd(v);
+  for (let i = 0; i < 2 && error && missingCleanupColumn(error.message); i++) ({ error } = await upd((v = withoutCleanup(v, error.message))));
   if (error) throw dbError(error);
 }
 
@@ -151,8 +152,8 @@ export async function setWatchedUpTo(item: { id: number; title: string; year: st
   const up = (r: Record<string, unknown>) => sb.from("library_items").upsert(r, { onConflict: "user_id,tmdb_type,tmdb_id" });
   const row: Record<string, unknown> =
     { user_id: user.id, ...where("tv", item.id), title: item.title, year: item.year, poster_path: item.poster, status, progress_season: clear ? null : season, progress_episode: clear ? null : episode, ...(!clear && status !== "watched" ? { watched_at: new Date().toISOString() } : {}), ...(clear ? {} : progressCleanup({ s: season, e: episode }, data)), updated_at: new Date().toISOString() };
-  let { error } = await up(row);
-  if (error && missingCleanupColumn(error.message)) ({ error } = await up(withoutCleanup(row)));
+  let r = row, { error } = await up(r);
+  for (let i = 0; i < 2 && error && missingCleanupColumn(error.message); i++) ({ error } = await up((r = withoutCleanup(r, error.message))));
   if (error) throw dbError(error);
   // No done(): a progress tick is a quick mark (see docs/features/marks.md). The client calls touch() and refreshes once on the next page change.
   return status;

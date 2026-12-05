@@ -53,6 +53,9 @@ test("a missing clean-up column never loses the mark: detect it and retry withou
   assert.equal(missingCleanupColumn("duplicate key value violates unique constraint"), false);
   assert.equal(missingCleanupColumn(undefined), false);
   const row = statusRow("u1", film, "watched", undefined, NOW);
+  const noFlag = withoutCleanup(row, "Could not find the 'new_season' column of 'library_items' in the schema cache");
+  assert.ok(!("new_season" in noFlag) && !("new_episode_at" in noFlag), "the missing group goes");
+  assert.equal(noFlag.stopped_min, null, "the other group stays, so a film still drops its stopped time");
   const bare = withoutCleanup(row);
   assert.equal(bare.status, "watched");
   assert.equal(bare.watched_at, NOW);
