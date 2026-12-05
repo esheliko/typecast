@@ -872,7 +872,8 @@ input, textarea { scroll-margin-top: calc(var(--top-h, 56px) + 12px); }
 /* Browse's sticky search draws a 40px band above itself (.cast-home .search::before); keep the strip clear of it. */
 @media (min-width: 720px) { .pustrip:has(+ .cast-home) { margin-bottom: 30px; } }
 /* Phones: the "something else" link wraps under the card; keep it a short line, right-aligned, so the search box stays close. */
-@media (max-width: 719px) { .pustrip { gap: 2px 14px; margin-bottom: 6px; } .pustrip-else { margin-left: auto; padding: 4px 4px 2px; } }
+/* Phones: the header pill already offers "something else", so the strip is the card alone and the search box follows right under it. */
+@media (max-width: 719px) { .pustrip { margin-bottom: 0; } .pustrip-else { display: none; } .pustrip + .cast-home { padding-top: 0; } .pustrip + .cast-home .search { margin-top: 0; } }
 body:has(.wbar) { padding-bottom: calc(160px + var(--kb, 0px)); }
 body:has(.wbar) .toast-slot { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 720px) { .wbar { bottom: 14px; } body:has(.wbar) { padding-bottom: 110px; } body:has(.wbar) .toast-slot { bottom: 90px; } }
