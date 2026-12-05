@@ -294,7 +294,7 @@ function Focus({ t, id, hold }: { t: Title; id: number; hold?: boolean }) {
 export default async function TitleView({ t, origin, focus }: { t: Title; origin?: Item | null; focus?: number | null }) {
   // Only this title's row and the profile gate the first paint; the whole library (cast "you know them from") streams in behind the cast.
   const libP = getLibrary().catch((): LibItem[] => []);
-  const [mine, saved] = await Promise.all([getLibraryItem(t.key), getProfile()]);
+  const [mine, saved] = await Promise.all([getLibraryItem(t.key).catch(() => null), getProfile()]);
   // Nobody chose a country yet (still the database default): show the one the request comes from, without saving anything.
   // The request headers are only read for that case: everyone else's first paint never waits on them.
   const hd = looksUnchosen(saved.country, saved.services) ? await headers() : null;

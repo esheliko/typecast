@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { LENGTHS, genresFor, interleave, type BrowseQuery, type Tag } from "./browse";
 import { sumEpisodes, type SeriesTime } from "./stats";
-import { shapeCrew, type CrewBy } from "./details";
+import { shapeCrew } from "./details";
 import type { EpisodeFacts } from "./new-episode";
 import { releaseByCountry } from "./release-dates";
 import { commonIds, normTitle, sameTitle, titleSplits } from "./shared-cast";
@@ -337,22 +337,6 @@ export async function getPickBasics(type: MediaType, id: number) {
   };
 }
 
-/** Cast and sorted crew for one title, without the rest of the page's data (cached a day). Used by the browse glance. */
-export async function getTitleCredits(type: MediaType, id: number): Promise<{ cast: CastMember[]; crewBy: CrewBy }> {
-  const key = type === "tv" ? "aggregate_credits" : "credits";
-  const d = await tmdb(`/${type}/${id}`, { append_to_response: key }, 24 * HOUR);
-  const c = d[key] ?? {};
-  const cast: CastMember[] = (c.cast ?? []).slice(0, 24).map((p: any) => ({
-    id: p.id, name: p.name, photo: p.profile_path ?? null, role: type === "tv" ? p.roles?.[0]?.character ?? "" : p.character ?? "",
-  }));
-  return { cast, crewBy: shapeCrew(type, c.crew ?? [], d.created_by ?? []) };
-}
-
-export async function getCollection(id: number): Promise<Related[]> {
-  const d = await tmdb(`/collection/${id}`, {}, 24 * HOUR);
-  return [...(d.parts ?? [])].sort((a: any, b: any) => (a.release_date || "9").localeCompare(b.release_date || "9")).map((r: any): Related => ({ ...rated("movie", r), rel: "Same collection" }));
-}
-
 /** A set of titles that belong together, in release order. */
 export interface FranchiseGroup { label: string; items: Item[]; /** Which way of finding related titles produced it (see the picker in the related popup). */ by?: "creator" | "names" | "recommended" | "themes" }
 
@@ -566,12 +550,6 @@ export async function getCast(type: MediaType, id: number, limit = 60): Promise<
     id: c.id, name: c.name, photo: c.profile_path ?? null, g: c.gender ?? 0,
     role: type === "tv" ? c.roles?.[0]?.character ?? "" : c.character ?? "",
   }));
-}
-
-/** A film's whole billed cast, cameos and "Self" parts included (unlike `getCast`), in billing order. */
-export async function getFullCast(id: number): Promise<(CastMember & { order: number })[]> {
-  const d = await tmdb(`/movie/${id}/credits`, {}, 24 * HOUR);
-  return ((d.cast ?? []) as any[]).map((c, i) => ({ id: c.id as number, name: c.name as string, photo: (c.profile_path ?? null) as string | null, role: (c.character ?? "") as string, order: (c.order ?? i) as number }));
 }
 
 export async function getEpisode(tv: number, s: number, e: number) {

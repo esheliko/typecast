@@ -34,6 +34,17 @@ export function spoilerLine(key: string, mark: LineMark | null | undefined, ctx:
   return p && p.s >= 1 && p.e >= 1 ? { kind: "upto", s: p.s, e: p.e } : { kind: "series-only" };
 }
 
+/**
+ * The line when the library could not be read: we cannot tell whether the series is being watched, so hold it back
+ * (`series-only`, with the usual Show button) rather than risk showing later episodes. Films, the /watching page's own
+ * title and a view the reader chose to reveal are unaffected.
+ */
+export function unknownLine(key: string, ctx: LineContext = {}): SpoilerLine {
+  if (ctx.revealed || !key.startsWith("tv:")) return NONE;
+  if (ctx.page && ctx.page.key === key) return NONE;
+  return { kind: "series-only" };
+}
+
 export const isHidden = (l: SpoilerLine): boolean => l.kind !== "none";
 
 /** May this episode be told? Specials (season 0) are only told when nothing is held back. */

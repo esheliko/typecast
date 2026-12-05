@@ -81,5 +81,7 @@ async function gate(req: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icons/|retry\\.html|resting\\.html|launch\\.html|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
+  // The second entry skips static files by extension; "/api/:path*" makes sure no API path ever skips the sign-in check that way
+  // (the routes themselves do not check: the proxy is their only gate, and they front paid TMDB/image keys).
+  matcher: ["/api/:path*", "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icons/|retry\\.html|resting\\.html|launch\\.html|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)"],
 };
