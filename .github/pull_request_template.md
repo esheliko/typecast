@@ -7,4 +7,4 @@
 - [ ] Smoke step / unit test added for new pages or pure logic
 
 ## Merge rule
-Squash-merge only when `verify` is green on this PR's latest commit. A merge queues the change for the Deploy Manager; do not deploy by hand (`[deploy-now]` in the squash message only for a real hotfix). Keep the `Claude-Session:` trailer if one was used.
+Squash-merge only when `verify` is green on this PR's latest commit. Once `verify` passes on `main` it deploys automatically; do not deploy by hand. Keep the `Claude-Session:` trailer if one was used.

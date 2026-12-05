@@ -2,6 +2,13 @@
 
 Every change to a rule, instruction, hook, CI or deploy mechanism gets an entry here (newest first) with an expected effect and a review-by date, so a change is judged by what happened, not by feel. Format and workflow: `.claude/skills/process/SKILL.md`. Checked by `tests/unit/process-changelog.test.ts`.
 
+## 2026-12-05 · — · Auto-deploy after green verify; Deploy Manager, automation board and project kit retired
+What: `deploy.yml` + `scripts/deploy.mjs` (migrate, deploy if a site file changed since live, skip at 90 of Hobby's 100 deploys per 24 h, 3-hourly catch-up) replace the 848-line Deploy Manager and its 5-minute cron; `automation.yml`, `docs/project-kit`, the chain-of-command rule and issue #1/#2/#169 boards removed; migration 0015 re-applies 0008.
+Why: owner decision: Claude threads may edit process directly; the batching cost more than the deploy limit it protected (busiest day: 9 deploys).
+Expected effect: a merged PR is live within ~5 min of its `main` CI going green; no scheduled job runs more than 8 times a day; the New episode badge saves.
+Review by: 2026-12-19
+Status: pending
+
 ## 2026-11-20 · #172 · Cutover: the Claude-session watcher is retired, DEPLOYING.md trimmed
 What: heartbeat deleted, manager session archived, `scripts/manager-watch.mjs` and its test deleted; DEPLOYING.md rewritten to the current model (83 lines, was 190) with history moved to `process/lessons.md`.
 Why: owner decision: zero idle cost; the automation job and the board replace the watcher and its pushes.
