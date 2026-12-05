@@ -195,6 +195,13 @@ a.row { text-decoration: none; color: inherit; }
 /* Browse tab: search, Browse / Connections views, poster grid with one-tap marks. */
 .cast-home .search { position: sticky; top: calc(var(--top-h, 56px) - 1px); z-index: 15; margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 1px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: var(--bg); }
 .cast-home .search::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 40px; background: var(--bg); }
+/* The search box sits in the layout (components/HomeSearch.tsx), outside the page, so it shows before Browse loads. The wrapper adds no box:
+   the box sticks within the whole page as before, and takes over the page's top padding. */
+.cast-top { display: contents; }
+.cast-top > .search { margin-top: 12px; }
+.cast-top ~ .page, .cast-top ~ div > .page:first-child { padding-top: 0; }
+/* A page shown the moment its link is tapped (StatsPending) stands in for the page under it until its route lands. */
+main:has(> .pending-page) > :not(.pending-page) { display: none; }
 /* Phones: the header scrolls away and the search box alone sticks to the very top (no header-height maths, no gap to show posters through). */
 @media (max-width: 719px) {
   body:has(.cast-home) .top { position: static; }

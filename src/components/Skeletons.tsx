@@ -28,7 +28,11 @@ export function RowsSkeleton({ n = 6 }: { n?: number }) {
   );
 }
 
-export function TitleSkeleton({ title, poster, sub }: { title?: string; poster?: string; sub?: string }) {
+/**
+ * `head` goes under the title line (what is already known: a New episode pill); `marks` replaces the placeholder of the "Your list" card with the real one,
+ * and `before` is what stands in above that card (where to watch, the place card), so the card lands where the real page puts it.
+ */
+export function TitleSkeleton({ title, poster, sub, head, before, marks }: { title?: string; poster?: string; sub?: React.ReactNode; head?: React.ReactNode; before?: React.ReactNode; marks?: React.ReactNode }) {
   // Same structure as the real header (TitleView): floated poster, text beside it (a flow-root so the bars sit beside the float), overview below the poster. Keeps the swap from shifting anything.
   return (
     <div aria-busy="true">
@@ -41,12 +45,16 @@ export function TitleSkeleton({ title, poster, sub }: { title?: string; poster?:
           {/* The real title line carries 32px inline buttons, which make it taller than the bare text; the ghost button keeps the same height. */}
           {title ? <h1 className="sh-title">{title} <span className="rel-b ghost" aria-hidden="true" /></h1> : bar("70%", 32)}
           {sub ? <div className="sh-meta">{sub}</div> : bar("40%", 13, { marginTop: 8 })}
+          {head}
         </div>
         <div className="sh-ov" style={{ lineHeight: 1.4 }}>{bar("95%", 14)}{bar("70%", 14, { marginTop: 11 })}</div>
       </div>
-      <section className="mark-card" style={{ minHeight: 98 }}>
-        <div className="chips">{[0, 1].map((i) => <div key={i} className="sk-b pill" style={{ width: 120, height: 34 }} />)}</div>
-      </section>
+      {before}
+      {marks ?? (
+        <section className="mark-card" style={{ minHeight: 98 }}>
+          <div className="chips">{[0, 1].map((i) => <div key={i} className="sk-b pill" style={{ width: 120, height: 34 }} />)}</div>
+        </section>
+      )}
       <h2><span className="sk-b" style={{ width: 90, height: 12 }} /></h2>
       <RowsSkeleton n={5} />
     </div>

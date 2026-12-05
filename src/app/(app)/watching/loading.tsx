@@ -1,3 +1,4 @@
-import { WhoSkeleton } from "@/components/who/WhoSkeleton";
+import { WatchingLoading } from "@/components/Watching";
 
-export default function Loading() { return <WhoSkeleton />; }
+/** Now playing's skeleton, with the title and poster of what you are watching when the app knows it. */
+export default function Loading() { return <WatchingLoading />; }

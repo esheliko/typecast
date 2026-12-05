@@ -176,7 +176,23 @@ export default function Episodes({ item, seasons, progress, status, today, ended
           <div className="ep-note small">You are caught up.{upcoming?.air && airsLabel(upcoming.air, today) ? ` New episode ${airsLabel(upcoming.air, today)} (${epCode(upcoming.s, upcoming.e)}).` : ""}</div>
         )}
         {err && <p className="err small" style={{ padding: "0 14px 12px" }}>{err}</p>}
-        {!data && !err && <p className="muted small" style={{ padding: "0 14px 12px" }}><span className="spin" />Loading episodes</p>}
+        {/* While the season loads: its rows already (the count is known) with your ticks, names and dates to follow. Nothing to tap until they arrive. */}
+        {!data && !err && (
+          <ul className="ep-list" aria-busy="true" aria-label="Loading episodes">
+            {Array.from({ length: Math.min(seasonInfo?.eps || 6, 40) }, (_, i) => {
+              const seen = upTo({ s, e: i + 1 }, p);
+              return (
+                <li key={i} className={`ep${seen ? " ep-seen" : ""}`} aria-hidden="true">
+                  <div className="ep-row">
+                    <span className="ep-n">{i + 1}</span>
+                    <span className="ep-main"><span className="sk-b" style={{ display: "block", width: `${45 + ((i * 37) % 35)}%`, height: 15 }} /><span className="sk-b" style={{ display: "block", width: 120, height: 11, marginTop: 6 }} /></span>
+                  </div>
+                  {seen && <span className="ep-tick" aria-pressed="true">✓</span>}
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {data && eps.length === 0 && <p className="muted small" style={{ padding: "0 14px 12px" }}>No episodes listed yet.</p>}
         {data?.hidden && (
           <div style={{ padding: "0 14px" }}><SpoilerGate title={item.title} hidden={data.hidden} what="episode names and plots" hintKey={`tv:${item.id}`} placeHref={`/watching?k=tv-${item.id}`}
