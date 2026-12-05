@@ -4,11 +4,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { PersonLink, TitleLink } from "./Modal";
 import { useLib } from "./cast/LibState";
-import { continuePlace, restorePlan, revertDecision, startPlan, watchAfterSignal } from "@/lib/watch-library";
+import { continuePlace, pickUpCards, restorePlan, revertDecision, startPlan, watchAfterSignal } from "@/lib/watch-library";
 import { clearPrompt, forgetPartly, readPartly, refreshPartly, rememberPartly } from "@/lib/watch-prev";
 import { img } from "@/lib/img";
 import { serializeWatch, WATCH_COOKIE, WATCH_MAX_MS, whereLabel, type Watch } from "@/lib/watching";
 import type { Item } from "@/lib/types";
+import { useLibItems } from "./LibItems";
 import type { Answer, AnswerCard } from "@/lib/answer";
 
 interface Ctx {
@@ -135,6 +136,41 @@ export function WatchingLink() {
       )}
       <span>Now playing</span>
     </Link>
+  );
+}
+
+/**
+ * The way into Now playing from Browse and Library when no watch is on (the floating bar covers that case): your most recent Watching
+ * title, one tap to its faces at the saved place, and a quiet link for something else. Nothing at all when nothing is Watching, so Browse stays open.
+ * Reads the rows the layout already loaded plus the live marks: no request.
+ */
+export function PickUpStrip() {
+  const path = usePathname();
+  const c = useWatch();
+  const lib = useLib();
+  const rows = useLibItems();
+  if (!(path === "/" || path === "/library") || c?.watch || !rows) return null;
+  const live = rows.flatMap((r) => {
+    const m = lib.get(r.key);
+    return m ? [{ ...r, status: m.status, progress: m.progress !== undefined ? m.progress : r.progress }] : [];
+  });
+  const cards = pickUpCards(live, 4);
+  const top = cards[0];
+  if (!top) return null;
+  return (
+    <nav className="pustrip" aria-label="Now playing">
+      <Link className="pustrip-go" href={top.href} prefetch={false}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {top.poster ? <img src={img(top.poster, "w92")} alt="" /> : <span className="wbar-ph" />}
+        <span className="pustrip-t">
+          <span className="wbar-k">Now playing</span>
+          <b>{top.title}</b>
+          <span className="small muted">{top.place ? `Pick up ${top.place} · ` : ""}see who&rsquo;s on screen</span>
+        </span>
+        <span className="pustrip-chev" aria-hidden="true">&rsaquo;</span>
+      </Link>
+      <Link className="pustrip-else small" href="/watching" prefetch={false}>{cards.length > 1 ? `${cards.length - 1} more or something else` : "Something else?"}</Link>
+    </nav>
   );
 }
 
