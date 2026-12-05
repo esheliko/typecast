@@ -18,4 +18,4 @@ Are we getting better? One row per finished task, written by the curator (never 
 | Date | Task | Rework | Rejected | Avoidable asks | Lessons |
 |---|---|---|---|---|---|
 | 2026-12-05 | Full app review (#207-#213) | 1 | 2 | n/k | new: L1, L2, L5 |
-| 2026-12-05 | Learning mechanism (this PR) | 0 | 0 | 0 | new: loop set up |
+| 2026-12-05 | Learning mechanism (#219, follow-up fix #220) | 1 | 0 | 0 | L4+; new: L6 |
