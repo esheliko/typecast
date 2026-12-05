@@ -553,7 +553,8 @@ test.describe("behaviour (signed in)", () => {
       await page.goto(`/title/tv/${show.tmdb_id}`);
       const card = page.locator(".mc-quick, .mc-cur, .mc-more").first();
       await expect(card).toBeVisible({ timeout: 30_000 });
-      if (hasFlag) await expect(page.getByTestId("new-ep").first()).toContainText(/aired/);
+      // A hard load opens the title as a popup over the page behind it (here the Library, whose row has its own short badge): look inside the popup.
+      if (hasFlag) await expect(page.getByRole("dialog", { name: "Title details" }).getByTestId("new-ep")).toContainText(/aired/);
       await pick(page, "Watched");
       await expect.poll(async () => (await row())?.status, { timeout: 15_000 }).toBe("watched");
       if (hasFlag) {
