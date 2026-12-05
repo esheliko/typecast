@@ -2,6 +2,13 @@
 
 Every change to a rule, instruction, hook, CI or deploy mechanism gets an entry here (newest first) with an expected effect and a review-by date, so a change is judged by what happened, not by feel. Format and workflow: `.claude/skills/process/SKILL.md`. Checked by `tests/unit/process-changelog.test.ts`.
 
+## 2026-12-05 · — · Standing rule "known first", with a smoke guard
+What: new rule in `process/rules.json` (CLAUDE.md block, session and prompt hooks), a PR-template checkbox, and `tests/smoke/early.spec.ts`, which holds the server back and checks Browse's search box, the title popup's marks, Stats, Now playing and a loading season.
+Why: owner decision after PR #217: show and enable everything already known before slower data arrives, impeccably, in every future change.
+Expected effect: no new screen ships with a blank skeleton where the app already holds the data; the five current cases never regress (CI fails if they do).
+Review by: 2026-12-19
+Status: pending
+
 ## 2026-12-05 · — · Auto-deploy after green verify; Deploy Manager, automation board and project kit retired
 What: `deploy.yml` + `scripts/deploy.mjs` (migrate, deploy if a site file changed since live, skip at 90 of Hobby's 100 deploys per 24 h, 3-hourly catch-up) replace the 848-line Deploy Manager and its 5-minute cron; `automation.yml`, `docs/project-kit`, the chain-of-command rule and issue #1/#2/#169 boards removed; migration 0015 re-applies 0008.
 Why: owner decision: Claude threads may edit process directly; the batching cost more than the deploy limit it protected (busiest day: 9 deploys).

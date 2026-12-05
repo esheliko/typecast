@@ -1,1 +1,1 @@
-REMINDERS (CLAUDE.md): reply line 1 = 🔴 NEEDS YOU / 🟢 DONE / ⚙️ AUTO tag (+ "What I did:" for change requests); times in IST; screenshot any visual change you chose or were told about.
+REMINDERS (CLAUDE.md): reply line 1 = 🔴 NEEDS YOU / 🟢 DONE / ⚙️ AUTO tag (+ "What I did:" for change requests); times in IST; screenshot any visual change you chose or were told about; show what's already known first, no jumps.
