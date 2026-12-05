@@ -12,7 +12,7 @@
 - **Manual redeploy:** Actions > Deploy > Run workflow (deploys `main`'s head even if unchanged). Sessions do not deploy.
 - **What is live:** the Vercel dashboard's production deployment, or the latest `Deploy` run's log.
 - **Branch protection:** `main` requires the `verify` check (GitHub settings), so a red PR cannot merge.
-- **Retired 2026-12-05:** the Deploy Manager (batching script, 5-minute cron, issue #1 board), the automation board (`automation.yml`, issue #169), `docs/project-kit`. The 2026-11 history is in git and `process/lessons.md`.
+- **Retired 2026-12-05:** the Deploy Manager (batching script, 5-minute cron, issue #1 board), the automation board (`automation.yml`, issue #169), `docs/project-kit`. The 2026-11 history is in git and `process/history.md`.
 
 ## CI gate
 `.github/workflows/ci.yml` runs lint (incl. the client/server import check), typecheck, unit tests, build and the smoke test as one check named `verify`.

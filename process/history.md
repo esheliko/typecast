@@ -1,4 +1,4 @@
-# Process lessons log (history)
+# Process history (2026-11 mechanism log, read only when working on that mechanism)
 
 Dated lessons moved out of DEPLOYING.md on 2026-11-20 so sessions do not read them by default. Read an entry only when you work on that mechanism. Entries that mention the "manager session", the "watcher", the "heartbeat" or the "deploy guard" describe the setup before 2026-11-20, when the Claude-session watching was replaced by GitHub Actions (see DEPLOYING.md > Automation board data).
 

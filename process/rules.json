@@ -108,6 +108,24 @@
       ],
       "sessionHook": "KNOWN FIRST: show and enable what the app already holds (library rows, marks, peeks, watch) before slower data arrives, with no layout jump, nothing stale or spoiling; add a case to tests/smoke/early.spec.ts (CLAUDE.md).",
       "promptHook": "show what's already known first, no jumps"
+    },
+    {
+      "id": "learn",
+      "title": "Read the lessons first, end every task with a retro",
+      "added": "2026-12-05",
+      "decidedBy": "owner",
+      "enforcedBy": [
+        "hook",
+        "test"
+      ],
+      "reviewed": "2026-12-05",
+      "why": "Owner, 2026-12-05: mistakes must turn into lessons every session sees (two built PRs were rejected, a mockup was shown as a screenshot). A note in one session's memory reached nobody else.",
+      "claudeMd": [
+        "> ## ⚠️ STANDING RULE: read the lessons first, end every task with a retro",
+        "> Owner, 2026-12-05. **Start**: read `LESSONS.md` before planning. **End** every task (final reply, and the PR body's `Retro`) with `Went wrong:` / `Cost time:` / `Lesson:` (one, or `none`) / `Used:` L-numbers applied or broken. Never edit `LESSONS.md` or `process/improvement-log.md` in a task: the curator batches retros in."
+      ],
+      "sessionHook": "LESSONS: read LESSONS.md first (printed below); end each task with a Retro (went wrong / cost time / one lesson / L-numbers).",
+      "promptHook": ""
     }
   ]
 }
