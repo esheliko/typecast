@@ -352,7 +352,7 @@ function Tile({ f, known, seenW, eager, then, year, onOpen, onPop }: { f: WhoFac
           {shown ? (
             <span className={faded ? "wx-seen wx-weak" : "wx-seen"}>
               {!listedPick && <span className="sr-only">You saw them: </span>}
-              {shown.chip ? <><span className="wx-chip">{shown.chip}</span><span className="wx-st">{listedPick ? <ListedMark /> : "in "}{shown.title}</span></>
+              {shown.chip ? <><span className="wx-chip">{shown.chip}</span><span className="wx-st">{listedPick ? <ListedMark /> : <><span className="wx-ok" aria-hidden="true">✓ </span>in </>}{shown.title}</span></>
                 : shown.character ? <><span className="wx-sc">{!faded && <span className="wx-ok" aria-hidden="true">✓ </span>}{shown.character}</span><span className="wx-st">{listedPick ? <ListedMark /> : "in "}{shown.title}</span></>
                 : <span className="wx-st">{listedPick ? <ListedMark /> : <><span className="wx-ok" aria-hidden="true">✓ </span>Seen in </>}{shown.title}</span>}
             </span>
