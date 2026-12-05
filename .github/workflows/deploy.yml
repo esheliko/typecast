@@ -1,0 +1,41 @@
+name: Deploy
+# Production deploys only from here: after `verify` passes on a push to main (every merged PR). vercel.json keeps Vercel's own
+# git deploys off, so nothing reaches production before CI is green. Migrations run first. See DEPLOYING.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17 */3 * * *' # safety net: deploys main's head if a deploy was skipped (cap) or failed; exits in seconds when live is current
+  workflow_dispatch: # manual redeploy of main's head (always deploys)
+concurrency:
+  group: deploy
+  cancel-in-progress: false # a running deploy finishes; GitHub keeps only the newest waiting run
+permissions:
+  contents: read
+  checks: read # the scheduled run reads main's `verify`
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Migrate and deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SHA: ${{ github.event.workflow_run.head_sha || '' }}
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
+        run: |
+          # Scheduled and manual runs deploy main's head, but only once its `verify` passed (scheduled) or on request (manual).
+          if [ -z "$SHA" ]; then SHA=$(git rev-parse origin/main); fi
+          if [ "${{ github.event_name }}" = schedule ]; then
+            v=$(gh api "repos/${{ github.repository }}/commits/$SHA/check-runs?check_name=verify" --jq '.check_runs[0].conclusion // ""')
+            if [ "$v" != success ]; then echo "verify on ${SHA:0:7} is '${v:-not finished}': not deploying"; exit 0; fi
+          fi
+          node scripts/deploy.mjs "$SHA" $FORCE

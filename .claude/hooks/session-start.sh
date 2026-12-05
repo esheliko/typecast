@@ -11,12 +11,6 @@ if [ "$branch" = "main" ]; then
 elif [ "$behind" != "0" ]; then
   echo "NOTE: this branch is $behind commit(s) behind origin/main. If it holds no work yet, restart it: git fetch origin main && git checkout -B <topic> origin/main; otherwise rebase onto origin/main before opening the PR."
 fi
-# CI status: tell the session if main is red and who is probably responsible (issue #2, kept by scripts/ci-status.mjs). Best effort.
-ci=$(timeout 15 gh api repos/esheliko/typecast/issues/2 --jq .body 2>/dev/null)
-if printf '%s' "$ci" | grep -q '\*\*fail\*\*'; then
-  echo "CI IS RED ON MAIN (issue #2). If your session id or your change is listed below, fix it FIRST (CLAUDE.md rule 7). Never skip or delete a failing test."
-  printf '%s\n' "$ci" | sed -n '/CI `verify`/,/Everyone who pushed/p' | head -30
-fi
 # Smoke credentials: say plainly what this session has, so nobody claims they are "saved" when they are not. Names only, never values.
 missing=""
 for v in SMOKE_EMAIL SMOKE_PASSWORD NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY TMDB_TOKEN; do [ -z "${!v}" ] && missing="$missing $v"; done

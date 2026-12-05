@@ -3,7 +3,7 @@
 //   node scripts/migrate.mjs [--status] [--dry-run] [--baseline-through 0009]
 // Records each applied file in public.schema_migrations. Each migration and its record insert go in ONE request (one transaction);
 // stops at the first failure and prints the SQL error. Exit: 0 ok, 1 a migration failed, 2 cannot run (no token / URL).
-// Token: SUPABASE_ACCESS_TOKEN (CI, Deploy Manager); in Claude sessions the proxy injects it, so a dummy is sent. Never logged.
+// Token: SUPABASE_ACCESS_TOKEN (CI, deploy.yml); in Claude sessions the proxy injects it, so a dummy is sent. Never logged.
 import { readFileSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';

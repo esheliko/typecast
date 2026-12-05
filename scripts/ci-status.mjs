@@ -9,7 +9,7 @@
 //              session runs in the background after pushing; it ends with a line telling the session whether it is the Owner.
 //   --wait     poll until the head has a finished (not cancelled) verdict, following main if it moves; give up after 20 min.
 //              Sessions run this after pushing (CLAUDE.md): exit code 1 = red, 0 = green/none, 2 = still running.
-//   --issue N  also write the result into GitHub issue N (the "CI status" board the Deploy Manager keeps).
+//   --issue N  also write the result into GitHub issue N (optional; nothing keeps issue #2 updated any more).
 //
 // Responsibility comes from the `Claude-Session:` trailer every session puts on its commits.
 import { execFileSync } from 'node:child_process';
@@ -122,7 +122,7 @@ async function main() {
     let cov = coveringVerdict(mine);
     while (WAIT && !cov?.missing && !cov && Date.now() < deadline) { await sleep(30e3); cov = coveringVerdict(mine); }
     if (cov?.missing) { console.log(`Your commit ${mine.slice(0, 7)} is not on origin/main yet: it only gets there when its pull request is squash-merged (never push to main directly); pass the merge commit sha, after git fetch origin main.`); process.exit(3); }
-    if (!cov) { console.log(`CI has not finished for ${mine.slice(0, 7)} within ${(deadline - t0) / 60e3} min: read issue #2 or re-run this.`); process.exit(2); }
+    if (!cov) { console.log(`CI has not finished for ${mine.slice(0, 7)} within ${(deadline - t0) / 60e3} min: re-run this.`); process.exit(2); }
     head = cov.sha; v = cov.v;
   } else {
     v = verdict(checkOf(head));
@@ -164,7 +164,7 @@ async function main() {
   const md = lines.join('\n');
   console.log(md);
   if (ISSUE) {
-    const body = `# CI status for main (auto-updated)\n_Written by \`scripts/ci-status.mjs\` whenever the Deploy Manager sees a finished CI verdict. Do not edit by hand._\n\n${md}\n\n_Updated ${new Date().toISOString()}_`;
+    const body = `# CI status for main (auto-updated)\n_Written by \`scripts/ci-status.mjs\` when run with --issue. Do not edit by hand._\n\n${md}\n\n_Updated ${new Date().toISOString()}_`;
     execFileSync('gh', ['api', '-X', 'PATCH', `repos/${REPO}/issues/${ISSUE}`, '--input', '-'], { input: JSON.stringify({ body }) });
   }
   process.exit(v === 'fail' ? 1 : v === 'pending' ? 2 : 0);
