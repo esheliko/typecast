@@ -3,3 +3,4 @@ REPLY: line 1 = 🔴 NEEDS YOU: <ask> | 🟢 DONE: <result> (nothing open) | ⚙
 TIMES to the owner: always IST (TZ=Asia/Jerusalem date), never UTC.
 SCREENSHOTS: show one (node scripts/shot.mjs, SendUserFile) for any visual complaint or visual choice of yours; skip only if the owner dictated the exact look or nothing visible changes (CLAUDE.md).
 KNOWN FIRST: show and enable what the app already holds (library rows, marks, peeks, watch) before slower data arrives, with no layout jump, nothing stale or spoiling; add a case to tests/smoke/early.spec.ts (CLAUDE.md).
+LESSONS: read LESSONS.md first (printed below); end each task with a Retro (went wrong / cost time / one lesson / L-numbers).

@@ -33,6 +33,9 @@
 > Owner, 2026-12-05. Every screen, popup, list and section, new or changed: while the server or TMDB is still answering, show what the app already holds (library rows `useLibItems`, marks `useLib`, the tapped item's peek `it=`, the watch, counts, cookies) in the real design, and let its controls work (search box, marks, stars). No blank skeleton where data is on hand; no tap that leaves the old page up with no sign (a non-prefetched link puts its destination's loading view up at once, see `WatchingPending`, `StatsLink`).
 > Never at the cost of UX: nothing shown early may be wrong, stale against the marks, or a spoiler; nothing tappable may move when the real data lands (reserve its space); no flash of content that is then replaced (instant search matches were dropped for this). Where early data cannot meet that, keep the shaped skeleton and say why in the PR.
 > Guard: `tests/smoke/early.spec.ts` holds the server back and checks each case; add a test there for every new one. Patterns: `docs/dev-notes.md#speed`.
+
+> ## ⚠️ STANDING RULE: read the lessons first, end every task with a retro
+> Owner, 2026-12-05. **Start**: read `LESSONS.md` before planning. **End** every task (final reply, and the PR body's `Retro`) with `Went wrong:` / `Cost time:` / `Lesson:` (one, or `none`) / `Used:` L-numbers applied or broken. Never edit `LESSONS.md` or `process/improvement-log.md` in a task: the curator batches retros in.
 <!-- rules:end -->
 
 Next.js 16 (App Router) + Supabase (email/password auth, RLS) + TMDB. See README.md for setup.

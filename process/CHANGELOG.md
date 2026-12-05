@@ -2,6 +2,13 @@
 
 Every change to a rule, instruction, hook, CI or deploy mechanism gets an entry here (newest first) with an expected effect and a review-by date, so a change is judged by what happened, not by feel. Format and workflow: `.claude/skills/process/SKILL.md`. Checked by `tests/unit/process-changelog.test.ts`.
 
+## 2026-12-05 · — · Learning loop: LESSONS.md, task retros, improvement log
+What: curated `LESSONS.md` (max 10, each with why + date) printed by the session-start hook; rule `learn` (read it first, end every task with a Retro, also in the PR template); `process/improvement-log.md` with the curation loop and one row per task; `tests/unit/lessons.test.ts` keeps both in shape; old `process/lessons.md` renamed `process/history.md`.
+Why: owner decision: mistakes must reach every session, not one session's memory, and we must see whether we improve.
+Expected effect: no lesson broken twice without a check being built; rejected PRs and rework per task fall (baseline 2026-12-05: 2 rejected, 1 rework); every merged PR from 2026-12-06 has a Retro section.
+Review by: 2026-12-19
+Status: pending
+
 ## 2026-12-05 · — · Standing rule "known first", with a smoke guard
 What: new rule in `process/rules.json` (CLAUDE.md block, session and prompt hooks), a PR-template checkbox, and `tests/smoke/early.spec.ts`, which holds the server back and checks Browse's search box, the title popup's marks, Stats, Now playing and a loading season.
 Why: owner decision after PR #217: show and enable everything already known before slower data arrives, impeccably, in every future change.
@@ -17,7 +24,7 @@ Review by: 2026-12-19
 Status: pending
 
 ## 2026-11-20 · #172 · Cutover: the Claude-session watcher is retired, DEPLOYING.md trimmed
-What: heartbeat deleted, manager session archived, `scripts/manager-watch.mjs` and its test deleted; DEPLOYING.md rewritten to the current model (83 lines, was 190) with history moved to `process/lessons.md`.
+What: heartbeat deleted, manager session archived, `scripts/manager-watch.mjs` and its test deleted; DEPLOYING.md rewritten to the current model (83 lines, was 190) with history moved to `process/history.md`.
 Why: owner decision: zero idle cost; the automation job and the board replace the watcher and its pushes.
 Expected effect: no Claude session wakes while the project is idle; sessions read a short DEPLOYING.md; red main, red-in-production, stuck PRs, token failures and a stalled automation are visible on the board within 30 min.
 Review by: 2026-11-27

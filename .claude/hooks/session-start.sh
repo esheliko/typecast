@@ -6,6 +6,8 @@ git fetch -q origin main 2>/dev/null
 branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null)
 behind=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo "?")
 cat "$HOOKDIR/rules-session.txt" 2>/dev/null  # generated from process/rules.json (npm run rules:build)
+# Lessons from past mistakes (rule `learn`): print only the active ones, so every session starts with them.
+[ -f LESSONS.md ] && sed -n '/^## Active/,/^## /{/^## Graduated/d;p}' LESSONS.md
 if [ "$branch" = "main" ]; then
   echo "NOTE: you are on main. Do not commit here: create a topic branch first: git fetch origin main && git checkout -B <topic> origin/main"
 elif [ "$behind" != "0" ]; then
