@@ -43,7 +43,9 @@ export const currentUid = cache(async (): Promise<string | null> => {
 export const getLibraryItem = cache(async (key: string): Promise<LibItem | null> => {
   const [type, id] = key.split(":");
   const sb = await supabaseServer();
-  const { data } = await sb.from("library_items").select("*").eq("tmdb_type", type).eq("tmdb_id", Number(id)).limit(1);
+  const { data, error } = await sb.from("library_items").select("*").eq("tmdb_type", type).eq("tmdb_id", Number(id)).limit(1);
+  // A failed read is not "not in the library": callers that must stay safe (the spoiler line) need to tell the two apart.
+  if (error) throw new Error(error.message);
   const r: any = data?.[0];
   if (!r) return null;
   const out: LibItem & { checkedAt?: number } = toItem(r);
