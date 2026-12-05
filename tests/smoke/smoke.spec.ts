@@ -302,6 +302,11 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "End this watch" }).click({ timeout: 30_000 });
     await page.getByRole("button", { name: "Stop watching" }).click();
     await expect(page.getByRole("region", { name: "Now playing" })).toHaveCount(0, { timeout: 30_000 });
+    // No watch on, but a series is Watching: Browse offers the way back into Now playing (PickUpStrip), at its saved place.
+    await visit(page, "/", bad);
+    const strip = page.getByRole("navigation", { name: "Now playing" });
+    await expect(strip.getByRole("link").first()).toHaveAttribute("href", /\/watching\?k=tv-\d+/, { timeout: 30_000 });
+    await expect(strip).toContainText(/see who.s on screen/);
     expect((await page.request.get("/api/ask")).status()).toBe(405);
     await healthy(page, bad);
     // Next marked S2 E4 watched in the library (the title is Watching there): put the seeded progress back.

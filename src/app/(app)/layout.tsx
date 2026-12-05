@@ -12,7 +12,7 @@ import { LibItemsProvider } from "@/components/LibItems";
 import { getLibrary } from "@/lib/library";
 import { packMark } from "@/lib/marks";
 import { PageLineProvider } from "@/components/PageLine";
-import { WatchProvider, WatchingLink } from "@/components/Watching";
+import { PickUpStrip, WatchProvider, WatchingLink } from "@/components/Watching";
 import { parseWatch, WATCH_COOKIE } from "@/lib/watching";
 
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
@@ -42,7 +42,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
       </div></header>
       <HeaderHeight />
       <ShellInert />
-      <main className="wrap" id="main" tabIndex={-1}>{children}</main>
+      <main className="wrap" id="main" tabIndex={-1}><PickUpStrip />{children}</main>
       <Tabs where="bottom" />
       {modal}
       <PendingPopup />
