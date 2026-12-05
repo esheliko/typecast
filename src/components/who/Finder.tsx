@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import StatusIcon from "@/components/cast/StatusIcon";
 import { useLib } from "../cast/LibState";
 import { Photo, SEEN_STATUS, Sk } from "./bits";
 import { useWho } from "./WhoContext";
@@ -306,6 +307,11 @@ function GridSkeleton() {
   );
 }
 
+/** "On your To watch list", as the app's own To watch mark (the bookmark) so a phone keeps room for the title. */
+function ListedMark() {
+  return <><span className="wx-lm" aria-hidden="true"><StatusIcon kind="watchlist" size={11} /></span><span className="sr-only">On your To watch list: </span></>;
+}
+
 /** One face: photo, name, character (one line each) and one muted line, "x4 · Character in Title" (gold only for the seen part). Nothing is drawn for what is not known. */
 function Tile({ f, known, seenW, eager, then, year, onOpen, onPop }: { f: WhoFace; known?: KnownTitle[]; seenW?: Set<string>; eager: boolean; then?: string | null; year?: string; onOpen: () => void; onPop: (p: { f: WhoFace; r: DOMRect } | null) => void }) {
   const lib = useLib();
@@ -346,9 +352,9 @@ function Tile({ f, known, seenW, eager, then, year, onOpen, onPop }: { f: WhoFac
           {shown ? (
             <span className={faded ? "wx-seen wx-weak" : "wx-seen"}>
               {!listedPick && <span className="sr-only">You saw them: </span>}
-              {shown.chip ? <><span className="wx-chip">{shown.chip}</span><span className="wx-st">{listedPick ? "to watch: " : "in "}{shown.title}</span></>
-                : shown.character ? <><span className="wx-sc">{!faded && <span className="wx-ok" aria-hidden="true">✓ </span>}{shown.character}</span><span className="wx-st">{listedPick ? "to watch: " : "in "}{shown.title}</span></>
-                : <span className="wx-st">{listedPick ? "To watch: " : <><span className="wx-ok" aria-hidden="true">✓ </span>Seen in </>}{shown.title}</span>}
+              {shown.chip ? <><span className="wx-chip">{shown.chip}</span><span className="wx-st">{listedPick ? <ListedMark /> : "in "}{shown.title}</span></>
+                : shown.character ? <><span className="wx-sc">{!faded && <span className="wx-ok" aria-hidden="true">✓ </span>}{shown.character}</span><span className="wx-st">{listedPick ? <ListedMark /> : "in "}{shown.title}</span></>
+                : <span className="wx-st">{listedPick ? <ListedMark /> : <><span className="wx-ok" aria-hidden="true">✓ </span>Seen in </>}{shown.title}</span>}
             </span>
           ) : best ? <span className="wx-kf">Known for <b>{best[1]}</b></span> : null}
         </span>

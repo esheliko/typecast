@@ -1129,6 +1129,7 @@ body:has(.modal) .toast-slot { bottom: calc(84px + env(safe-area-inset-bottom, 0
 .wx-sc, .wx-st { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wx-ok { font-weight: 700; }
 .wx-kf b { font-weight: 600; }
+.wx-lm svg { display: inline-block; vertical-align: -1px; margin-right: 3px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; }
 .wx-more { min-height: 44px; margin-top: 12px; }
 .wx-sk { display: inline-block; border-radius: 6px; vertical-align: middle; }
 
