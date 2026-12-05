@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   allowsEpisode, allowsSeason, clipEpisodes, clipPosOf, clipSeasonList, hiddenNote, hiddenOf, holdBackAppearances, holdBackBrief, holdBackSeason,
-  isHidden, labelOf, lineCacheKey, lineContextFrom, lineParams, NONE, revealedKeys, spoilerLine, type SpoilerLine,
+  isHidden, labelOf, lineCacheKey, lineContextFrom, lineParams, NONE, revealedKeys, spoilerLine, unknownLine, type SpoilerLine,
 } from "../../src/lib/spoiler-line";
 import { spanUnderLine } from "../../src/lib/who-spans";
 import { fresh } from "../../src/lib/who-client";
@@ -179,4 +179,12 @@ test("spanUnderLine: a regular with only seasons listed gets the seasons up to t
   assert.deepEqual([sp.start, sp.end, sp.n], ["2018-01-01", "2019-01-01", 0]);
   const none = spanUnderLine("tv:1", { kind: "upto", s: 1, e: 1 }, 5, { eps: [{ s: 2, e: 1, air: "2019-01-01" }], seasons: [{ s: 3, air: "2020-01-01" }] })!;
   assert.deepEqual([none.start, none.hidden?.kind], ["", "upto"]);
+});
+
+test("unknownLine: an unreadable library holds a series back instead of telling it in full", () => {
+  assert.deepEqual(unknownLine("tv:1"), { kind: "series-only" });
+  assert.deepEqual(unknownLine("movie:1"), NONE, "a film has no place");
+  assert.deepEqual(unknownLine("tv:1", { revealed: true }), NONE, "Show still works");
+  assert.deepEqual(unknownLine("tv:1", { page: { key: "tv:1", spoilersShown: false } }), NONE, "the /watching page's own title follows the page");
+  assert.deepEqual(unknownLine("tv:2", { page: { key: "tv:1", spoilersShown: true } }), { kind: "series-only" });
 });
