@@ -75,6 +75,10 @@ test.describe("signed out", () => {
     expect(r.status()).toBe(401);
     expect(await r.json()).toHaveProperty("error");
   });
+  test("an API path that looks like an image is still behind sign-in", async ({ request }) => {
+    const r = await request.get("/api/glimpse/x.png");
+    expect(r.status()).toBe(401);
+  });
 });
 
 test.describe("signed in", () => {
