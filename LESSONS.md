@@ -9,6 +9,7 @@ Read before planning any task. Each lesson came from a real mistake; the "why" s
 - **L3 · Check environment access at thread start, not mid-task.** Read the hook's `SMOKE ENV:` line; if the task needs the database, run `node scripts/migrate.mjs --status` first. Missing access goes to Eshel in the first reply. _Why:_ access gaps surfaced halfway through tasks and cost a round trip. (2026-12-05)
 - **L4 · Never say done or live before you verified it.** Merged is not live: live is the latest `Deploy` run or Vercel's production deployment. Say what you checked. _Why:_ work was reported done before it was verified. (2026-12-05)
 - **L5 · Report findings first, then fix.** In a review or investigation, send what you found as soon as you have it; fixes follow. _Why:_ Eshel wants to steer early instead of waiting for finished PRs. (2026-12-05)
+- **L6 · A test that fails, then passes on a re-run, is a race to fix before merging, not a pass.** Trace why it failed (timing, data, a swap in the UI) and fix it in the PR or a separate one first. _Why:_ PR #219 merged on a green re-run of a smoke test that had failed twice; `main` went red right after and needed PR #220. (2026-12-05)
 
 ## Graduated to checks
 
@@ -24,3 +25,4 @@ Lessons that could become cheap checks. Build one when its lesson is broken agai
 - L2: a CI step that fails a PR touching `src/app` or `src/components` whose body has no image.
 - L3: the session-start hook could also print whether the database is reachable, next to `SMOKE ENV:`.
 - Log: count rejected PRs and pushes per PR from GitHub instead of self-reporting (`scripts/learning-stats.mjs`).
+- L6: CI flags a PR whose `verify` turned green only after a re-run of a failed job (the merge then needs a written reason in the PR).
