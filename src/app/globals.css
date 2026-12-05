@@ -869,6 +869,8 @@ input, textarea { scroll-margin-top: calc(var(--top-h, 56px) + 12px); }
 .pustrip-t b, .pustrip-t .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pustrip-chev { flex: none; font-size: 24px; line-height: 1; color: var(--gold); }
 .pustrip-else { color: var(--muted); padding: 10px 4px; }
+/* Browse's sticky search draws a 40px band above itself (.cast-home .search::before); keep the strip clear of it. */
+.pustrip:has(+ .cast-home) { margin-bottom: 30px; }
 body:has(.wbar) { padding-bottom: calc(160px + var(--kb, 0px)); }
 body:has(.wbar) .toast-slot { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 720px) { .wbar { bottom: 14px; } body:has(.wbar) { padding-bottom: 110px; } body:has(.wbar) .toast-slot { bottom: 90px; } }
