@@ -37,7 +37,22 @@ export function statusRow(
 }
 
 /** Progress at or past the flagged new episode settles the flag: the columns to add to the progress write (none otherwise). */
-export function progressCleanup(progress: { s: number; e: number } | null, flag: { new_episode_s: number | null; new_episode_e: number | null } | null | undefined): Record<string, unknown> {
+export function progressCleanup(progress: { s: number; e: number } | null, flag: { new_episode_s?: number | null; new_episode_e?: number | null } | null | undefined): Record<string, unknown> {
   if (!progress || !flag?.new_episode_s) return {};
   return progressPassed(progress, { s: flag.new_episode_s, e: flag.new_episode_e ?? 1 }) ? NEW_EP_CLEARED : {};
+}
+
+const CLEANUP_COLS = [...Object.keys(NEW_EP_CLEARED), ...Object.keys(STOPPED_CLEARED)];
+
+/**
+ * Did a write fail because a clean-up column is missing (migrations 0008 / 0010 not applied to that database)? Then the
+ * caller retries once with `withoutCleanup`: the mark itself must never be lost to an optional column.
+ */
+export function missingCleanupColumn(message: string | undefined | null): boolean {
+  return !!message && CLEANUP_COLS.some((c) => message.includes(c));
+}
+
+/** The same row without the clean-up columns. */
+export function withoutCleanup(row: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(row).filter(([k]) => !CLEANUP_COLS.includes(k)));
 }

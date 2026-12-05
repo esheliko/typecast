@@ -45,3 +45,16 @@ test("progress settles the flag only at or past the new episode", () => {
   assert.deepEqual(progressCleanup({ s: 3, e: 9 }, null), {});
   assert.deepEqual(progressCleanup({ s: 2, e: 1 }, { new_episode_s: 2, new_episode_e: null }), NEW_EP_CLEARED, "a missing episode means the season's first");
 });
+
+test("a missing clean-up column never loses the mark: detect it and retry without", async () => {
+  const { missingCleanupColumn, withoutCleanup } = await import("../../src/lib/mark-write");
+  assert.equal(missingCleanupColumn("Could not find the 'new_season' column of 'library_items' in the schema cache"), true);
+  assert.equal(missingCleanupColumn("column library_items.stopped_min does not exist"), true);
+  assert.equal(missingCleanupColumn("duplicate key value violates unique constraint"), false);
+  assert.equal(missingCleanupColumn(undefined), false);
+  const row = statusRow("u1", film, "watched", undefined, NOW);
+  const bare = withoutCleanup(row);
+  assert.equal(bare.status, "watched");
+  assert.equal(bare.watched_at, NOW);
+  assert.ok(!("new_episode_at" in bare) && !("new_season" in bare) && !("stopped_min" in bare) && !("stopped_of" in bare));
+});
