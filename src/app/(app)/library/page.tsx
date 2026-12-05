@@ -1,4 +1,5 @@
 import { userMessage } from "@/lib/errors";
+import { StatsLink } from "@/components/StatsInstant";
 import Link from "next/link";
 import { Suspense } from "react";
 import LibraryView from "@/components/LibraryView";
@@ -117,7 +118,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
             </ol>
           </div>
         </div>
-      ) : <><div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div><LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={r === "1"} initialRating={isRatingFilter(rt) ? rt : u === "1" ? "none" : "any"} initialFilters={{ must: m === "1", note: n === "1", watchedYear: cleanYear(wy), decade: cleanDecade(dc) }}
+      ) : <><div className="page-head"><h1>Library</h1><StatsLink /></div><LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={r === "1"} initialRating={isRatingFilter(rt) ? rt : u === "1" ? "none" : "any"} initialFilters={{ must: m === "1", note: n === "1", watchedYear: cleanYear(wy), decade: cleanDecade(dc) }}
         top={<div className="lib-top">
           <Suspense fallback={<UpNext picks={quickPicks(lib)} services="pending" prefs={prefs} />}><WatchNext lib={lib} prefs={prefs} /></Suspense>
           <Suspense fallback={hasUpcomingCandidates(lib) || lib.length >= 3 ? <UpcomingSkeleton open={prefs.upOpen && prefs.unClosed} /> : null}><UpcomingFromList lib={lib} prefs={prefs} /></Suspense>

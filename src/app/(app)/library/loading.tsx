@@ -1,5 +1,5 @@
-import Link from "next/link";
-import LibraryInstant from "@/components/LibraryInstant";
+import { StatsLink } from "@/components/StatsInstant";
+import LibraryLoading from "@/components/LibraryLoading";
 
 /**
  * The Library page's shape while it loads (docs: S1). Same wrappers and classes as the real page (head, the two slim Watch next / Upcoming bars,
@@ -7,15 +7,15 @@ import LibraryInstant from "@/components/LibraryInstant";
  */
 const bar = (w: number | string, h: number, extra?: React.CSSProperties) => <span className="sk-b" style={{ display: "block", width: w, height: h, ...extra }} />;
 
-/** A tap on the Library tab shows the real list at once, from the rows the app already holds; a hard load (or no rows) shows the skeleton. */
+/** A tap on the Library tab shows the real list at once, from the rows the app already holds; a hard load (or no rows) shows the skeleton. Stats gets its own (LibraryLoading). */
 export default function Loading() {
-  return <LibraryInstant fallback={<Skeleton />} />;
+  return <LibraryLoading fallback={<Skeleton />} />;
 }
 
 function Skeleton() {
   return (
     <div className="page" aria-busy="true">
-      <div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div>
+      <div className="page-head"><h1>Library</h1><StatsLink /></div>
       <div className="lib-top lib-sk-top" aria-hidden="true">{bar("100%", 44, { borderRadius: 12 })}</div>
       <div className="lib-stick" aria-hidden="true">
         <div className="chips scroll lib-chips">{Array.from({ length: 5 }, (_, i) => <span key={i} className="sk-b chip" style={{ width: 78, height: 34 }} />)}</div>

@@ -6,13 +6,15 @@ import { GlimpseLineFeed, GlimpseProvider } from "@/components/Glimpse";
 import RecheckOnce from "@/components/RecheckOnce";
 import ScrollKeeper from "@/components/ScrollKeeper";
 import HeaderHeight from "@/components/HeaderHeight";
+import { HomeSearch } from "@/components/HomeSearch";
+import { StatsPending } from "@/components/StatsInstant";
 import { ImportProvider } from "@/components/ImportState";
 import { LibProvider } from "@/components/cast/LibState";
 import { LibItemsProvider } from "@/components/LibItems";
 import { getLibrary } from "@/lib/library";
 import { packMark } from "@/lib/marks";
 import { PageLineProvider } from "@/components/PageLine";
-import { WatchProvider, WatchingLink } from "@/components/Watching";
+import { WatchProvider, WatchingLink, WatchingPending } from "@/components/Watching";
 import { parseWatch, WATCH_COOKIE } from "@/lib/watching";
 
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
@@ -42,10 +44,11 @@ export default async function AppLayout({ children, modal }: { children: React.R
       </div></header>
       <HeaderHeight />
       <ShellInert />
-      <main className="wrap" id="main" tabIndex={-1}>{children}</main>
+      <main className="wrap" id="main" tabIndex={-1}><HomeSearch />{children}<Suspense fallback={null}><StatsPending /></Suspense></main>
       <Tabs where="bottom" />
       {modal}
       <PendingPopup />
+      <Suspense fallback={null}><WatchingPending /></Suspense>
       </PageLineProvider>
       </WatchProvider>
       </ImportProvider>

@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { StatsLink } from "@/components/StatsInstant";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useSyncExternalStore } from "react";
 import LibraryView from "./LibraryView";
@@ -37,7 +37,7 @@ export default function LibraryInstant({ fallback }: { fallback: React.ReactNode
   const upcoming = candidates(lib, dayOf(Date.now()), 1).length > 0 || lib.length >= 3;
   return (
     <div className="page">
-      <div className="page-head"><h1>Library</h1><Link href="/library/stats">Stats <span aria-hidden="true">›</span></Link></div>
+      <div className="page-head"><h1>Library</h1><StatsLink /></div>
       <LibraryView items={lib} initial={filter} initialSort={isSort(s) ? s : "watched"} initialKind={isKind(k) && k !== "all" ? k : "all"} initialFlip={one("r") === "1"}
         initialRating={isRatingFilter(rt) ? rt : one("u") === "1" ? "none" : "any"}
         initialFilters={{ must: one("m") === "1", note: one("n") === "1", watchedYear: cleanYear(one("wy")), decade: cleanDecade(one("dc")) }}

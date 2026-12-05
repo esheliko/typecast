@@ -1,6 +1,6 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
-import Search from "../Search";
+import { useEffect, useState } from "react";
+import { useHomeSearching } from "../HomeSearch";
 import Browse, { type BrowseProps } from "./Browse";
 import Connect, { type Mode } from "./Connect";
 import WhoSearch from "../WhoSearch";
@@ -17,10 +17,10 @@ export interface HomeProps {
 
 export default function CastHome({ view: initialView, browse, connect, watching }: HomeProps) {
   const [view, setView] = useState<View>(initialView);
-  const [searching, setSearching] = useState(false);
+  // The search box itself is in the app layout (components/HomeSearch.tsx), so it shows before this page's data arrives.
+  const searching = useHomeSearching();
   const [connectOpened, setConnectOpened] = useState(initialView === "connect");
   const [whoOpened, setWhoOpened] = useState(initialView === "who");
-  const onActive = useCallback((on: boolean) => setSearching(on), []);
 
   // The title popup can link back here (Compare this cast…) while this page stays mounted, so follow new links in.
   const aKey = connect.a ? (connect.a.kind === "person" ? `p${connect.a.p.id}` : connect.a.t.key) : "";
@@ -39,7 +39,6 @@ export default function CastHome({ view: initialView, browse, connect, watching 
   return (
     <>
       <div className="page cast-home">
-        <Search onActive={onActive} />
         <div hidden={searching}>
           <div className="views" role="tablist" aria-label="Browse tab">
             <button role="tab" type="button" aria-selected={view === "browse"} onClick={() => go("browse")}>Browse</button>

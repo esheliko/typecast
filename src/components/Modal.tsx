@@ -6,6 +6,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, us
 import { PersonSkeleton, TitleSkeleton } from "./Skeletons";
 import { href, img, typeLabel } from "@/lib/img";
 import { PopupTrail } from "./Trail";
+import { useLibItems } from "./LibItems";
+import { useLib } from "./cast/LibState";
+import StatusControls from "./StatusControls";
+import NewEpPill from "./NewEp";
+import { NoteSlot } from "./NoteBox";
+import { newEpDetail } from "@/lib/new-episode";
+import type { Item, MediaType } from "@/lib/types";
 import { jumpBy, relabel, showTrail, trailStart, visit } from "@/lib/trail";
 
 const InModal = createContext(false);
@@ -48,9 +55,41 @@ export function TitleLink({ k, it, ep, onClick, ...rest }: { k: string; it?: Pee
 /** The popup's loading state: the title and poster you tapped (when known) over placeholders for the rest. */
 export function ModalLoading() {
   const m = /^\/title\/(movie|tv)\/(\d+)/.exec(usePathname());
-  const p = m ? peeked.get(`${m[1]}:${m[2]}`) : undefined;
-  const sub = m && p ? [p.year, typeLabel(m[1])].filter(Boolean).join(" · ") : undefined;
-  return <TitleSkeleton title={p?.title} poster={p?.src || (p?.poster ? img(p.poster, "w185") : undefined)} sub={sub} />;
+  return m ? <TitleEarly k={`${m[1]}:${m[2]}`} /> : <TitleSkeleton />;
+}
+
+/**
+ * Everything the app already knows about a title, shown the moment it is tapped while its details load: the title and poster you tapped
+ * (or the library's), and for a title in your library your own part of the page, working: its status and stars, a New episode pill, your note.
+ * Placeholders stand where where-to-watch and the place card will be, so the "Your list" card does not move when the page lands.
+ */
+function TitleEarly({ k }: { k: string }) {
+  const rows = useLibItems();
+  const { get } = useLib();
+  const [type, id] = k.split(":") as [MediaType, string];
+  const row = rows?.find((l) => l.key === k) ?? null;
+  const p = peeked.get(k);
+  const title = p?.title ?? row?.title;
+  const year = p?.year ?? row?.year;
+  const poster = p?.poster ?? row?.poster ?? null;
+  const live = get(k);
+  // The layout's rows can be a step behind the marks (they refresh on the next navigation): the marks win, and a rating they say is gone is not shown.
+  const mine = row && live ? { ...row, status: live.status, priority: live.priority, rating: live.rich ? row.rating : 0 } : null;
+  const item: Item | null = title ? { key: k, type, id: +id, title, year: String(year ?? ""), poster } : null;
+  const inMiddle = live?.status === "watching" || live?.status === "partial";
+  const fresh = mine?.newEp && live?.fresh;
+  return (
+    <TitleSkeleton title={title} poster={p?.src || (poster ? img(poster, "w185") : undefined)} sub={title ? [year, typeLabel(type)].filter(Boolean).join(" · ") : undefined}
+      head={fresh ? <div style={{ margin: "4px 0 2px" }}><NewEpPill k={k} detail={newEpDetail(mine.newEp!)} /></div> : null}
+      before={<>
+        {!inMiddle && <div className="sh-where" aria-hidden="true"><span className="sk-b" style={{ width: 190, height: 24 }} /></div>}
+        {type === "tv" && <div className="ps-card sk-b" aria-hidden="true" style={{ height: 58, border: 0 }} />}
+      </>}
+      marks={item ? <>
+        <section className="mark-card" aria-label="Your list"><StatusControls item={item} lib={mine} /></section>
+        <NoteSlot type={type} id={+id} initial={mine?.note ?? ""} at="top" />
+      </> : undefined} />
+  );
 }
 
 /** What the popup can show before a person's page arrives: the name and photo of whoever you tapped. */
@@ -81,18 +120,17 @@ export function PendingPopup() {
   useEffect(() => { if (p && !popup) handoff = true; }, [p, popup]);
   if (!p || popup) return null;
   const m = p.kind === "title" ? /^(movie|tv):(\d+)$/.exec(p.k) : null;
-  const tp = m ? peeked.get(p.k) : undefined;
   const pp = p.kind === "person" ? peekedPeople.get(p.k) : undefined;
   return (
-    <div className="modal" aria-hidden="true">
+    <div className="modal">
       <div className="sheet" style={{ overflow: "hidden" }}>
-        <div className="sheet-bar">
+        <div className="sheet-bar" aria-hidden="true">
           <div className="sheet-nav"><button type="button" className="back strong" disabled tabIndex={-1}><span aria-hidden="true">&#8249;</span></button><button type="button" className="back strong" disabled tabIndex={-1}><span aria-hidden="true">&#8250;</span></button></div>
           <div className="sheet-nav"><span className="small">Full page</span><button type="button" className="back" disabled tabIndex={-1}><span aria-hidden="true">&#215;</span> Close</button></div>
         </div>
         <div className="sheet-body">
           {p.kind === "title" && m
-            ? <TitleSkeleton title={tp?.title} poster={tp?.src || (tp?.poster ? img(tp.poster, "w185") : undefined)} sub={tp ? [tp.year, typeLabel(m[1])].filter(Boolean).join(" · ") : undefined} />
+            ? <TitleEarly k={p.k} />
             : <PersonSkeleton name={pp?.name} photo={pp?.src || (pp?.photo ? img(pp.photo, "w185") : undefined)} />}
         </div>
       </div>

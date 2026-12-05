@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PersonLink, TitleLink } from "./Modal";
 import { useLib } from "./cast/LibState";
 import { continuePlace, restorePlan, revertDecision, startPlan, watchAfterSignal } from "@/lib/watch-library";
 import { clearPrompt, forgetPartly, readPartly, refreshPartly, rememberPartly } from "@/lib/watch-prev";
 import { img } from "@/lib/img";
+import { WhoSkeleton } from "./who/WhoSkeleton";
+import { useLibItems } from "./LibItems";
+import { parseUrlKey } from "@/lib/who-scope";
 import { serializeWatch, WATCH_COOKIE, WATCH_MAX_MS, whereLabel, type Watch } from "@/lib/watching";
 import type { Item } from "@/lib/types";
 import type { Answer, AnswerCard } from "@/lib/answer";
@@ -129,7 +132,7 @@ export function WatchingLink() {
   const path = usePathname();
   const on = path.startsWith("/watching");
   return (
-    <Link className="wlink" href="/watching" prefetch={false} aria-current={on ? "page" : undefined} aria-label={c?.watch ? "Now playing (a watch is on)" : "Now playing"}>
+    <Link className="wlink" href="/watching" prefetch={false} onClick={(e) => { if (!on && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setGoing(true); }} aria-current={on ? "page" : undefined} aria-label={c?.watch ? "Now playing (a watch is on)" : "Now playing"}>
       {c?.watch ? <span className="live-dot" aria-hidden="true" /> : (
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
       )}
@@ -228,4 +231,34 @@ export function FactView({ a, onLeave }: { a: Answer; onLeave: () => void }) {
       {a.links && a.links.length > 0 && <div className="ask-links">{a.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">{l.label} ↗</a>)}</div>}
     </>
   );
+}
+
+/**
+ * Now playing's loading screen, with what the app already knows on it: the title and poster of the current watch (or of the title in `?k=`,
+ * from the library), instead of a blank header.
+ */
+export function WatchingLoading({ pill }: { /** Opened by the pill: the address is still the page you were on, so its query says nothing. */ pill?: boolean }) {
+  const c = useWatchControl();
+  const rows = useLibItems();
+  const sp = useSearchParams();
+  const k = pill ? null : parseUrlKey(sp.get("k"));
+  const key = k ? `${k.type}:${k.id}` : !pill && sp.get("search") === "1" ? null : c?.watch?.key ?? null;
+  const it = !key ? null : c?.watch?.key === key ? c.watch : rows?.find((l) => l.key === key) ?? null;
+  return <WhoSkeleton title={it?.title} poster={it?.poster ? img(it.poster, "w185") : undefined} />;
+}
+
+/**
+ * The Now playing pill does not prefetch (server CPU budget), so after a tap nothing could show until the server answers.
+ * The tap therefore puts Now playing's loading screen up at once; it goes when the page's own route lands (or after 10 s).
+ */
+let going = false;
+const goSubs = new Set<() => void>();
+const setGoing = (v: boolean) => { if (going !== v) { going = v; goSubs.forEach((f) => f()); } };
+export function WatchingPending() {
+  const path = usePathname();
+  const g = useSyncExternalStore((f) => { goSubs.add(f); return () => { goSubs.delete(f); }; }, () => going, () => false);
+  const there = path.startsWith("/watching");
+  useEffect(() => { if (there) setGoing(false); }, [there]);
+  useEffect(() => { if (!g) return; const t = setTimeout(() => setGoing(false), 10000); return () => clearTimeout(t); }, [g]);
+  return g && !there ? <WatchingLoading pill /> : null;
 }
