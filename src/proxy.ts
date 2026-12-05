@@ -35,7 +35,7 @@ async function gate(req: NextRequest): Promise<NextResponse> {
   const path0 = req.nextUrl.pathname;
   const level = cpuLevel();
   // 429, not 503: the service worker swaps any 502-504 page for the self-retrying retry.html (a reload every 4 s would spend the very CPU being saved).
-  if (blocked(level, path0)) {
+  if (blocked(level, path0, req.method === "POST" && req.headers.has("next-action"))) {
     if (path0.startsWith("/api/")) return NextResponse.json({ error: "Resting to stay within the server budget" }, { status: 429, headers: { "Retry-After": "600", "Cache-Control": "no-store" } });
     return NextResponse.rewrite(new URL("/resting.html", req.url), { status: 429, headers: { "Retry-After": "600", "Cache-Control": "no-store" } });
   }

@@ -23,7 +23,7 @@ Real cost on Vercel is higher per request (cold instances, colder JIT), but the 
    - Franchise groups are kept in the browser for 3 days.
    - An "About" button preloads only after 1.5 s on screen, so not when you scroll past it.
    - Glimpse answers are NOT kept longer: they follow the spoiler line and marks.
-2. **A CPU meter.** `src/lib/cpu-budget.ts` counts each server instance's own process CPU, start-up included. At most once a minute it adds that to `cpu_usage` (migration 0014, one RPC `cpu_usage_add`, service-role key only), from the proxy (`waitUntil`) and from `supabaseServer()` (`after`). The answer is today's total and the rolling 31-day total.
+2. **A CPU meter.** `src/lib/cpu-budget.ts` counts each server instance's own process CPU, start-up included. At most once a minute it adds that to `cpu_usage` (migration 0014, one RPC `cpu_usage_add`, service-role key only), from the proxy (`waitUntil`) and from `supabaseServer()` (`after`). The answer is today's total and the total for Vercel's usage window: since the cycle day (`CPU_BUDGET_CYCLE_DAY`, 1-28, the start date of the period on Vercel's Usage page; migration 0015 adds `p_since`), or a rolling 30 days when it is unset.
 3. **Levels** (pure, `src/lib/cpu-level.ts`, unit tested), against `CPU_BUDGET_MIN` (default 150 min of the account's 240, which leaves room for the other projects):
 
 | Level | When | What stops |
@@ -31,13 +31,15 @@ Real cost on Vercel is higher per request (cold instances, colder JIT), but the 
 | ok | below 60% | nothing |
 | lean | 60%, or one day above 1/15 of the budget | background work: tab prefetch, About look-ahead, IMDb badges (`/api/imdb` 429) |
 | low | 80%, or one day above 1/8 | also About panels, franchise rows, nudges, appearances (`/api/glimpse*`, `/api/franchise*`, `/api/nudges`, `/api/appearances` 429) |
-| stop | 100%, or one day above 1/4 | every page shows `public/resting.html` (429, one retry after 30 min). `/login` and `/offline` still work. |
+| stop | 100%, or one day above 1/4 | every page shows `public/resting.html` (429, one retry after 30 min). `/login`, `/offline`, the calendar feed (`/cal/...`) and server actions (marks, ratings, progress: a POST with `Next-Action`) still work. |
 
-The proxy enforces it, and sets the `tc_budget` cookie so the browser skips background calls without asking. The screens behind the blocked routes already fail soft. Levels come back by themselves as days roll out of the 31-day window.
+The proxy enforces it, and sets the `tc_budget` cookie so the browser skips background calls without asking. The screens behind the blocked routes already fail soft. Levels come back by themselves when the window resets on the cycle day (or as days roll out of the 30-day window), and a runaway day's stop ends at midnight UTC.
 
 4. **Runaway guard.** The proxy answers 429 to more than 600 API requests a minute from one user (per instance). A real session stays far below; a runaway loop goes far above.
 5. **Manual switch.** `CPU_BUDGET_FORCE=lean|low|stop` (or `ok` to ignore the meter) as a Vercel environment variable overrides the level from the next deploy on.
-6. **Visibility.** The admin sees "Server CPU: X min today, Y of Z min in the last 31 days" at the bottom of the Users section in Settings.
+6. **Visibility.** The admin sees "Server CPU: X min today, Y of Z min since <cycle start>" (or "in the last 30 days") at the bottom of the Users section in Settings.
+
+7. **Then photos cost less** (`src/lib/then-server.ts`, 2026-12-05). The answer for one face is kept 7 days in Next's data cache (shared by every instance). Each picture is hashed from its smallest copy (`hashUrl`: TMDB w92, Fandom 96 px wide), its hash kept 30 days in the data cache (successes only), and a picture whose `content-length` is over 3 MB is never downloaded.
 
 ## Rules
 

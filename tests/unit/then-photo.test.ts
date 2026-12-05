@@ -114,3 +114,12 @@ test("sharedThenIds flags faces that got the same picture, at any size", () => {
   const m = { 1: "https://i.x/abcdefgh12.jpg", 2: "https://i.x/s/abcdefgh12.jpg?w=2", 3: "https://i.x/otherpic99.jpg", 4: null };
   assert.deepEqual([...sharedThenIds(m)].sort(), [1, 2]);
 });
+
+test("hashUrl picks the smallest copy worth hashing", async () => {
+  const { hashUrl } = await import("../../src/lib/then-photo");
+  assert.equal(hashUrl("https://image.tmdb.org/t/p/w185/abcdefgh.jpg"), "https://image.tmdb.org/t/p/w92/abcdefgh.jpg");
+  assert.equal(hashUrl("https://image.tmdb.org/t/p/original/abcdefgh.jpg"), "https://image.tmdb.org/t/p/w92/abcdefgh.jpg");
+  assert.equal(hashUrl("https://static.wikia.nocookie.net/x/images/a/ab/P.jpg/revision/latest/scale-to-width-down/480?cb=1"), "https://static.wikia.nocookie.net/x/images/a/ab/P.jpg/revision/latest/scale-to-width-down/96?cb=1");
+  assert.equal(hashUrl("https://static.wikia.nocookie.net/x/images/a/ab/P.jpg/revision/latest?cb=1"), "https://static.wikia.nocookie.net/x/images/a/ab/P.jpg/revision/latest/scale-to-width-down/96?cb=1");
+  assert.equal(hashUrl("https://encrypted-tbn0.gstatic.com/images?q=tbn:x"), "https://encrypted-tbn0.gstatic.com/images?q=tbn:x");
+});

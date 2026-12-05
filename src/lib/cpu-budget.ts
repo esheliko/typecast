@@ -1,9 +1,9 @@
-import { budgetMs, levelFor, LEVELS, type Level } from "./cpu-level";
+import { budgetMs, cycleDay, levelFor, LEVELS, windowStart, type Level } from "./cpu-level";
 
 /**
  * Server-only CPU meter (see src/lib/cpu-level.ts). Every server instance counts the CPU its process used (process.cpuUsage, which also
- * covers start-up), and at most once a minute adds it to `cpu_usage` (migration 0014) with ONE call that answers today's and the
- * rolling 31-day totals. Those totals give the level the proxy enforces. The state lives on globalThis so the proxy and the pages
+ * covers start-up), and at most once a minute adds it to `cpu_usage` (migration 0014) with ONE call that answers today's total and the total
+ * for Vercel's usage window (since the cycle day, CPU_BUDGET_CYCLE_DAY, or a rolling 30 days). Those totals give the level the proxy enforces. The state lives on globalThis so the proxy and the pages
  * share one meter when they run in the same process (no double counting).
  * Fails soft: no service key, no table or no answer means level "ok" (never block the app because the meter is broken).
  */
@@ -42,7 +42,7 @@ async function flush(m: Meter): Promise<void> {
     const r = await fetch(`${url}/rest/v1/rpc/cpu_usage_add`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_ms: ms }),
+      body: JSON.stringify({ p_ms: ms, p_since: windowStart(new Date(), cycleDay(process.env.CPU_BUDGET_CYCLE_DAY)) }),
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
     });
@@ -68,7 +68,7 @@ export function cpuLevel(): Level {
 }
 
 /** Last known totals, for the admin line on /setup. */
-export function cpuTotals(): { today: number; month: number; budget: number; known: boolean } {
+export function cpuTotals(): { today: number; month: number; budget: number; known: boolean; since: string | null } {
   const m = meter();
-  return { today: m.today, month: m.month, budget: budgetMs(process.env.CPU_BUDGET_MIN), known: !!m.at };
+  return { today: m.today, month: m.month, budget: budgetMs(process.env.CPU_BUDGET_MIN), known: !!m.at, since: windowStart(new Date(), cycleDay(process.env.CPU_BUDGET_CYCLE_DAY)) };
 }
