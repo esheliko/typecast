@@ -11,3 +11,6 @@
 
 ## Library filters (2026-12-01)
 Line 1: status chips. Line 2: sort (flip + select), Films/Series select, and the Filter button (`FilterPopover`, shared with Browse: a bottom sheet under 640px, a dropdown above it; rendered in `<body>`, so opening it never moves the page). The popover holds My rating (N+ stars / unrated), Must watch, Has a note, Watched in (year of `watched_at`), Released in (decade). Active ones also show as removable chips under line 2. URL params: `k`, `s`, `r`, `rt`, plus `m=1`, `n=1`, `wy=YYYY`, `dc=YYYY`. Pure logic: `src/lib/library-view.ts` (`applyFilters`, `activeCount`), unit tested. "On my streaming services" is NOT offered in the Library: library items carry no availability data, so it would cost a TMDB call per title (docs/features/cpu-budget.md). Browse has it.
+
+## One write, really (2026-12-05)
+`setStatus` used to follow its upsert with two more writes (clear the new-episode flag, clear a film's stopped time), and an episode tick read the row twice and wrote twice. Now the clean-ups ride in the same row: `statusRow` / `progressCleanup` (`src/lib/mark-write.ts`, unit tested). A status mark is one upsert; a progress tick is one read (status and flag) plus one write.

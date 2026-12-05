@@ -5,7 +5,7 @@ import { dbError, userMessage } from "@/lib/errors";
 import { requireUser, supabaseServer } from "@/lib/supabase/server";
 import { normalizeDetails, type DetailId } from "@/lib/details";
 import type { MediaType, Priority, Status } from "@/lib/types";
-import { progressPassed } from "@/lib/new-episode";
+import { missingCleanupColumn, progressCleanup, statusRow, withoutCleanup } from "@/lib/mark-write";
 import { tzOf } from "@/lib/today";
 import { getProfile } from "@/lib/library";
 import type { LbEntry } from "@/lib/letterboxd-parse";
@@ -15,22 +15,6 @@ const STATUSES = ["watching", "partial", "watchlist", "watched"];
 const where = (type: MediaType, id: number) => ({ tmdb_type: type, tmdb_id: id });
 /** Full refresh of every page. Only for bulk or settings changes: a quick mark must NOT call this (see "Marks and freshness" in CLAUDE.md). */
 const done = () => revalidatePath("/", "layout");
-
-/**
- * Drops the "New episode" flag. Best effort and separate from the main write: the columns come from migration 0008, and
- * until it is applied this errors harmlessly instead of breaking the change the user asked for.
- */
-async function clearNewEp(sb: Awaited<ReturnType<typeof requireUser>>["sb"], userId: string, type: MediaType, id: number) {
-  try { await sb.from("library_items").update({ new_episode_at: null, new_episode_s: null, new_episode_e: null, new_season: false }).eq("user_id", userId).match(where(type, id)).not("new_episode_at", "is", null); } catch { /* column not there yet */ }
-}
-
-/**
- * Drops a film's stopped time once it is Watched (docs/features/film-resume.md). Best effort and separate from the main write: the columns come
- * from migration 0010, and until it is applied this errors harmlessly. Only touches a row that has one.
- */
-async function clearStopped(sb: Awaited<ReturnType<typeof requireUser>>["sb"], userId: string, id: number) {
-  try { await sb.from("library_items").update({ stopped_min: null, stopped_of: null }).eq("user_id", userId).match(where("movie", id)).not("stopped_min", "is", null); } catch { /* column not there yet */ }
-}
 
 type Single = { type: MediaType; id: number; title: string; year: string; poster: string | null };
 
@@ -56,14 +40,13 @@ async function writeStatus(item: Single, status: Status | null, priority?: Prior
   } else {
     if (!STATUSES.includes(status)) throw new Error("Bad status");
     if (priority !== undefined && priority !== "someday" && priority !== "must") throw new Error("Bad priority");
-    const { error } = await sb.from("library_items").upsert(
-      { user_id: user.id, ...where(item.type, item.id), title: item.title, year: item.year, poster_path: item.poster, status, ...(priority ? { priority } : {}), ...(status === "watched" ? { watched_at: new Date().toISOString(), checked_at: null } : {}), updated_at: new Date().toISOString() },
-      { onConflict: "user_id,tmdb_type,tmdb_id" },
-    );
+    // ONE write: the row also settles the new-episode flag and a film's stopped time (lib/mark-write.ts).
+    const row = statusRow(user.id, item, status, priority, new Date().toISOString());
+    const up = (r: Record<string, unknown>) => sb.from("library_items").upsert(r, { onConflict: "user_id,tmdb_type,tmdb_id" });
+    let r = row, { error } = await up(r);
+    // At most one retry per clean-up group: drop only the group whose column is missing.
+    for (let i = 0; i < 2 && error && missingCleanupColumn(error.message); i++) ({ error } = await up((r = withoutCleanup(r, error.message))));
     if (error) throw dbError(error);
-    // Marked Watched again (or moved off Watching): the new episode is dealt with.
-    if (status !== "watching") await clearNewEp(sb, user.id, item.type, item.id);
-    if (status === "watched" && item.type === "movie") await clearStopped(sb, user.id, item.id);
   }
 }
 
@@ -133,12 +116,19 @@ export async function setNote(type: MediaType, id: number, note: string) {
   await patch(type, id, { note: note.slice(0, 5000) });
 }
 export async function setProgress(type: MediaType, id: number, season: number, episode: number) {
+  if (!Number.isInteger(season) || !Number.isInteger(episode) || season < 0 || episode < 0) throw new Error("Bad episode");
   const { sb, user } = await requireUser();
-  const { data } = await sb.from("library_items").select("status,new_episode_s,new_episode_e").eq("user_id", user.id).match(where(type, id)).maybeSingle();
+  // A missing new-episode column (migration 0008 not applied) fails this read: fall back to the status alone.
+  const read = (cols: string) => sb.from("library_items").select(cols).eq("user_id", user.id).match(where(type, id)).maybeSingle<{ status: string; new_episode_s?: number | null; new_episode_e?: number | null }>();
+  const first = await read("status,new_episode_s,new_episode_e");
+  const data = first.error ? (await read("status")).data : first.data;
   // A tick is the last time you watched it (a Watched series keeps its own date: the new-episode check reads it).
-  await patch(type, id, { progress_season: season, progress_episode: episode, ...(data?.status !== "watched" ? { watched_at: new Date().toISOString() } : {}) });
-  // Progress at or past the new episode settles the flag.
-  if (data?.new_episode_s && progressPassed({ s: season, e: episode }, { s: data.new_episode_s, e: data.new_episode_e ?? 1 })) await clearNewEp(sb, user.id, type, id);
+  // Progress at or past the new episode settles the flag in the same write.
+  const values = { progress_season: season, progress_episode: episode, ...(data?.status !== "watched" ? { watched_at: new Date().toISOString() } : {}), ...progressCleanup({ s: season, e: episode }, data) };
+  const upd = (v: Record<string, unknown>) => sb.from("library_items").update({ ...v, updated_at: new Date().toISOString() }).eq("user_id", user.id).match(where(type, id));
+  let v: Record<string, unknown> = values, { error } = await upd(v);
+  for (let i = 0; i < 2 && error && missingCleanupColumn(error.message); i++) ({ error } = await upd((v = withoutCleanup(v, error.message))));
+  if (error) throw dbError(error);
 }
 
 /**
@@ -150,18 +140,17 @@ export async function setWatchedUpTo(item: { id: number; title: string; year: st
   if (!(season >= 0) || !(episode >= 0) || !Number.isInteger(season) || !Number.isInteger(episode)) throw new Error("Bad episode");
   const clear = episode === 0;
   const { sb, user } = await requireUser();
-  const { data } = await sb.from("library_items").select("status").eq("user_id", user.id).match(where("tv", item.id)).maybeSingle();
+  const read = (cols: string) => sb.from("library_items").select(cols).eq("user_id", user.id).match(where("tv", item.id)).maybeSingle<{ status: string; new_episode_s?: number | null; new_episode_e?: number | null }>();
+  const first = await read("status,new_episode_s,new_episode_e");
+  const data = first.error ? (await read("status")).data : first.data;
   const keep = data?.status === "watching" || data?.status === "partial" || data?.status === "watched";
   const status: Status = keep ? (data!.status as Status) : "watching";
-  const { error } = await sb.from("library_items").upsert(
-    { user_id: user.id, ...where("tv", item.id), title: item.title, year: item.year, poster_path: item.poster, status, progress_season: clear ? null : season, progress_episode: clear ? null : episode, ...(!clear && status !== "watched" ? { watched_at: new Date().toISOString() } : {}), updated_at: new Date().toISOString() },
-    { onConflict: "user_id,tmdb_type,tmdb_id" },
-  );
+  const up = (r: Record<string, unknown>) => sb.from("library_items").upsert(r, { onConflict: "user_id,tmdb_type,tmdb_id" });
+  const row: Record<string, unknown> =
+    { user_id: user.id, ...where("tv", item.id), title: item.title, year: item.year, poster_path: item.poster, status, progress_season: clear ? null : season, progress_episode: clear ? null : episode, ...(!clear && status !== "watched" ? { watched_at: new Date().toISOString() } : {}), ...(clear ? {} : progressCleanup({ s: season, e: episode }, data)), updated_at: new Date().toISOString() };
+  let r = row, { error } = await up(r);
+  for (let i = 0; i < 2 && error && missingCleanupColumn(error.message); i++) ({ error } = await up((r = withoutCleanup(r, error.message))));
   if (error) throw dbError(error);
-  if (!clear) {
-    const { data: ne } = await sb.from("library_items").select("new_episode_s,new_episode_e").eq("user_id", user.id).match(where("tv", item.id)).maybeSingle();
-    if (ne?.new_episode_s && progressPassed({ s: season, e: episode }, { s: ne.new_episode_s, e: ne.new_episode_e ?? 1 })) await clearNewEp(sb, user.id, "tv", item.id);
-  }
   // No done(): a progress tick is a quick mark (see docs/features/marks.md). The client calls touch() and refreshes once on the next page change.
   return status;
 }
