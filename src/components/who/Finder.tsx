@@ -342,13 +342,13 @@ function Tile({ f, known, seenW, eager, then, year, onOpen, onPop }: { f: WhoFac
         <b className="wx-nm">{f.name}</b>
         <span className="small muted wx-rl"><span className="wx-rlt">{role || " "}</span>{n > 0 && <span className="wx-rln" title={`${n} episode${n === 1 ? "" : "s"}`}>&nbsp;· x{n}</span>}</span>
         {/* Three answers, told apart by words and a mark, not by colour alone: ✓ you saw them there; "On your list"; "Known for" (their best-known title, not one of yours). */}
-        <span className="small muted wx-meta" title={listedPick ? `On your list: ${seen}` : pick ? `You saw them: ${seen}` : best ? `Known for ${best[1]}` : undefined}>
+        <span className="small muted wx-meta" title={listedPick ? `On your To watch list: ${seen}` : pick ? `You saw them: ${seen}` : best ? `Known for ${best[1]}` : undefined}>
           {shown ? (
             <span className={faded ? "wx-seen wx-weak" : "wx-seen"}>
               {!listedPick && <span className="sr-only">You saw them: </span>}
-              {shown.chip ? <><span className="wx-chip">{shown.chip}</span><span className="wx-st">in {shown.title}</span></>
-                : shown.character ? <><span className="wx-sc">{!faded && <span className="wx-ok" aria-hidden="true">✓ </span>}{shown.character}</span><span className="wx-st">{listedPick ? "on your list: " : "in "}{shown.title}</span></>
-                : <span className="wx-st">{listedPick ? "On your list: " : <><span className="wx-ok" aria-hidden="true">✓ </span>Seen in </>}{shown.title}</span>}
+              {shown.chip ? <><span className="wx-chip">{shown.chip}</span><span className="wx-st">{listedPick ? "to watch: " : "in "}{shown.title}</span></>
+                : shown.character ? <><span className="wx-sc">{!faded && <span className="wx-ok" aria-hidden="true">✓ </span>}{shown.character}</span><span className="wx-st">{listedPick ? "to watch: " : "in "}{shown.title}</span></>
+                : <span className="wx-st">{listedPick ? "To watch: " : <><span className="wx-ok" aria-hidden="true">✓ </span>Seen in </>}{shown.title}</span>}
             </span>
           ) : best ? <span className="wx-kf">Known for <b>{best[1]}</b></span> : null}
         </span>
