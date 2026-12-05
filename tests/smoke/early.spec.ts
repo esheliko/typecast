@@ -1,0 +1,83 @@
+import { test, expect, type Page } from "@playwright/test";
+import { signIn } from "./auth";
+import { configured } from "./seed";
+
+/**
+ * "Show what is known first" (CLAUDE.md standing rule): with the server held back, every place that already has its data on the client
+ * must show it, and its controls must work, before the server answers. Each test holds the navigation (or API) request that brings the
+ * real page and checks what is on screen meanwhile. Read-only: nothing is saved. Uses the SEED rows (The Matrix watched, 5 stars;
+ * Breaking Bad watching at S2 E3).
+ */
+let release: () => void = () => {};
+
+/** Holds every matching request (not prefetches: those must still bring the loading screens) until the test ends. */
+async function hold(page: Page, match: (u: URL) => boolean) {
+  const gate = new Promise<void>((r) => { release = r; });
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    if (match(new URL(req.url())) && !req.headers()["next-router-prefetch"]) await gate;
+    await route.continue().catch(() => {});
+  });
+}
+const rsc = (path: string) => (u: URL) => u.pathname === path && u.searchParams.has("_rsc");
+
+/** Library, fully loaded, with the tab bar's loading screens prefetched. */
+async function library(page: Page) {
+  await page.goto("/library");
+  await expect(page.locator(".lib-row").first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForLoadState("networkidle").catch(() => {});
+}
+
+test.describe("show what is known first (server held back)", () => {
+  test.skip(!configured(), "no SMOKE_EMAIL/SMOKE_PASSWORD: signed-in behaviour not tested");
+  test.setTimeout(90_000);
+  test.beforeEach(async ({ page }) => { await signIn(page); });
+  test.afterEach(() => release());
+
+  test("Browse: the search box shows and takes typing before Browse's data arrives", async ({ page }) => {
+    await library(page);
+    await hold(page, rsc("/"));
+    await page.locator('a.tab[href="/"]:visible').first().click();
+    const box = page.locator('input[type="search"]');
+    await expect(box).toBeVisible({ timeout: 5_000 });
+    await box.fill("matrix");
+    await expect(box).toHaveValue("matrix");
+  });
+
+  test("title popup: your status and stars show and work before the details arrive", async ({ page }) => {
+    await library(page);
+    await hold(page, (u) => u.pathname.startsWith("/title/"));
+    await page.locator('.lib-row a[href^="/title/movie/603"]').first().click();
+    await expect(page.locator(".sh-title", { hasText: "The Matrix" })).toBeVisible({ timeout: 5_000 });
+    const card = page.locator('section.mark-card[aria-label="Your list"]');
+    await expect(card.locator(".mc-cur")).toContainText("Watched", { timeout: 5_000 });
+    await expect(card.getByRole("group", { name: "Your rating" })).toBeVisible();
+  });
+
+  test("Stats: the library's numbers show at once", async ({ page }) => {
+    await library(page);
+    await hold(page, rsc("/library/stats"));
+    await page.locator('a[href="/library/stats"]:visible').first().click();
+    await expect(page.getByRole("heading", { name: "Stats" })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText(/Watched, all time/)).toBeVisible();
+  });
+
+  test("Now playing: the pill shows the watch's title at once", async ({ page, baseURL }) => {
+    const w = { key: "tv:1396", type: "tv", id: 1396, title: "Breaking Bad", year: "2008", poster: null, started: Date.now() - 600_000, runtime: 47, s: 2, e: 4 };
+    await page.context().addCookies([{ name: "tc_watch", value: encodeURIComponent(JSON.stringify(w)), url: baseURL! }]);
+    await library(page);
+    await hold(page, rsc("/watching"));
+    await page.locator("a.wlink:visible").first().click();
+    await expect(page.locator(".wx-title", { hasText: "Breaking Bad" })).toBeVisible({ timeout: 5_000 });
+    await page.context().clearCookies({ name: "tc_watch" });
+  });
+
+  test("Episodes: a loading season shows its rows and your ticks", async ({ page }) => {
+    await hold(page, (u) => u.pathname === "/api/season");
+    await page.goto("/title/tv/1396?full=1");
+    const rows = page.locator('ul[aria-label="Loading episodes"] li');
+    await expect(rows.first()).toBeAttached({ timeout: 40_000 });
+    // Breaking Bad is Watching at S2 E3: the list opens on season 2 with episodes 1-3 ticked.
+    await expect(page.locator('ul[aria-label="Loading episodes"] li.ep-seen')).toHaveCount(3);
+  });
+});

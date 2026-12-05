@@ -28,6 +28,11 @@
 > 6. Every other message to the owner (PushNotification, report relayed via a session, issue/PR comment meant for them) starts with the same tag. Peer messages need none.
 > 7. **Change summary.** When the owner asks for a change, feature or fix, the reply (`🟢`, or `🔴` if something is open) ALWAYS has, right under the tag line, `What I did:` (2-5 plain bullets, no jargon, no file dump): how you understood the request (one line, owner's terms); what was changed, including anything left out or done differently; for a fix or "something is wrong", **what the logic was before** (the rule that caused it) next to **what it is now**. Never just "fixed". Not for pure questions or `⚙️ AUTO` turns.
 > Generated from `process/rules.json` (edit there, then `npm run rules:build`; lint fails when out of sync). The hooks print the short form of these rules every session.
+
+> ## ⚠️ STANDING RULE: show and enable what is already known before slower data arrives
+> Owner, 2026-12-05. Every screen, popup, list and section, new or changed: while the server or TMDB is still answering, show what the app already holds (library rows `useLibItems`, marks `useLib`, the tapped item's peek `it=`, the watch, counts, cookies) in the real design, and let its controls work (search box, marks, stars). No blank skeleton where data is on hand; no tap that leaves the old page up with no sign (a non-prefetched link puts its destination's loading view up at once, see `WatchingPending`, `StatsLink`).
+> Never at the cost of UX: nothing shown early may be wrong, stale against the marks, or a spoiler; nothing tappable may move when the real data lands (reserve its space); no flash of content that is then replaced (instant search matches were dropped for this). Where early data cannot meet that, keep the shaped skeleton and say why in the PR.
+> Guard: `tests/smoke/early.spec.ts` holds the server back and checks each case; add a test there for every new one. Patterns: `docs/dev-notes.md#speed`.
 <!-- rules:end -->
 
 Next.js 16 (App Router) + Supabase (email/password auth, RLS) + TMDB. See README.md for setup.
