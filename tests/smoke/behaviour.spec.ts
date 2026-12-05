@@ -9,14 +9,18 @@ import { configured, deleteRows, rowOf, smokeClient, SCRATCH, SEED } from "./see
 /** The title card shows the current mark; the options (Status group) open on tap and close after a pick. Opens them if needed. */
 async function statusMenu(page: Page) {
   const group = page.getByRole("group", { name: "Status" });
-  if (!(await group.isVisible())) await page.locator(".mc-quick, .mc-cur, .mc-more").first().click();
+  if (!(await group.isVisible())) await page.locator(".mc-cur").first().click(); // only the current-mark button opens the menu
   await expect(group).toBeVisible({ timeout: 10_000 });
   return group;
 }
 async function pick(page: Page, name: string) {
   // An unsaved title shows one row of quick marks (To watch / Watching / Watched, "Partly watched"); a saved one shows the status menu.
-  const quick = page.getByRole("group", { name: "Add to my library" });
-  if (await quick.isVisible()) {
+  // The popup's early view (Modal.tsx TitleEarly) is swapped for the real page while we look, so wait for either control to settle
+  // instead of a one-shot isVisible(): a check that lands mid-swap saw neither and then clicked the quick row's frame (red on fdf0a8c).
+  const quick = page.getByRole("group", { name: "Add to my library" }).first();
+  const cur = page.locator(".mc-cur").first();
+  await expect(quick.or(cur).first()).toBeVisible({ timeout: 10_000 });
+  if (!(await cur.isVisible())) {
     const b = quick.getByRole("button", { name, exact: true });
     if (await b.count()) { await b.click(); return; }
   }
