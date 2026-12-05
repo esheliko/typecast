@@ -126,10 +126,6 @@ export async function setStopped(id: number, min: number | null, of: number | nu
   const { error } = await (m === null ? q : q.eq("status", "watching"));
   if (error) throw dbError(error);
 }
-export async function setPriority(type: MediaType, id: number, priority: Priority) {
-  if (priority !== "someday" && priority !== "must") throw new Error("Bad priority");
-  await patch(type, id, { priority });
-}
 export async function setRating(type: MediaType, id: number, rating: number) {
   await patch(type, id, { rating: Math.max(0, Math.min(5, Math.round(rating))) });
 }
