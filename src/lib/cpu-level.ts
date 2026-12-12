@@ -7,8 +7,13 @@
 export type Level = "ok" | "lean" | "low" | "stop";
 export const LEVELS: Level[] = ["ok", "lean", "low", "stop"];
 
-/** Typecast's own share of the account allowance, in minutes (the account's other projects use the rest). Override with CPU_BUDGET_MIN. */
-export const DEFAULT_BUDGET_MIN = 150;
+/**
+ * Typecast's own share of the account allowance, in minutes (the account's other projects use the rest). Override with CPU_BUDGET_MIN.
+ * 60, not 150 (2026-12-12): Vercel's rolling 30-day count still held ~3 h from before this meter existed (2026-11-12..28), so the account
+ * had only ~1 h left while the meter showed ~14 min. 60 makes the per-day guards strict (lean 4 min, low 7.5, stop 15 in a day) while
+ * those old days roll out. Raise it back to 150 from 2026-12-29 (the last heavy day, 11-28, leaves Vercel's window then).
+ */
+export const DEFAULT_BUDGET_MIN = 60;
 
 export function budgetMs(env: string | undefined): number {
   const n = Number(env);

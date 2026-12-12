@@ -24,7 +24,7 @@ Real cost on Vercel is higher per request (cold instances, colder JIT), but the 
    - An "About" button preloads only after 1.5 s on screen, so not when you scroll past it.
    - Glimpse answers are NOT kept longer: they follow the spoiler line and marks.
 2. **A CPU meter.** `src/lib/cpu-budget.ts` counts each server instance's own process CPU, start-up included. At most once a minute it adds that to `cpu_usage` (migration 0014, one RPC `cpu_usage_add`, service-role key only), from the proxy (`waitUntil`) and from `supabaseServer()` (`after`). The answer is today's total and the total for Vercel's usage window: since the cycle day (`CPU_BUDGET_CYCLE_DAY`, 1-28, the start date of the period on Vercel's Usage page; migration 0015 adds `p_since`), or a rolling 30 days when it is unset.
-3. **Levels** (pure, `src/lib/cpu-level.ts`, unit tested), against `CPU_BUDGET_MIN` (default 150 min of the account's 240, which leaves room for the other projects):
+3. **Levels** (pure, `src/lib/cpu-level.ts`, unit tested), against `CPU_BUDGET_MIN` (default 60 min until 2026-12-29, then back to 150 of the account's 240; see "2026-12-12" below):
 
 | Level | When | What stops |
 |---|---|---|
@@ -47,3 +47,7 @@ The proxy enforces it, and sets the `tc_budget` cookie so the browser skips back
 - Only on Vercel (`VERCEL` set): CI, local builds and smoke runs never report CPU and are never rate-limited (the smoke suite runs many tests at once as one user). `CPU_BUDGET_FORCE` works everywhere, for testing.
 - Fails soft: no service key, no table or no answer means level "ok". The meter must never take the app down.
 - Calibrate: compare the Settings line with Vercel's Usage page now and then. If Vercel shows more, lower `CPU_BUDGET_MIN` (a Vercel environment variable; it takes effect on the next deploy).
+
+## 2026-12-12: the 75% warning
+
+Vercel emailed "75% of Fluid Active CPU used" while the meter showed ~14 min. Cause: Vercel counts a rolling 30 days, and 2026-11-12..28 (before the meter existed, before PR #215's savings) still sat in that window: 16k to 22k function calls a day then, against 150 to 1,400 a day since 11-29 (`GET api.vercel.com/v2/usage?type=requests`, the only per-day usage endpoint Hobby allows; observability queries and `/v1/usage` need Pro). Current use is ~1 to 2 min a day, so the count falls each day as an old day leaves the window. Meanwhile the default budget is 60 so a runaway day stops at 15 min (it was 37.5). Raise it back to 150 on or after 2026-12-29. Lesson: the meter only knows what it measured; check Vercel's own window before trusting it.
