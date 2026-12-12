@@ -36,7 +36,11 @@ export async function deleteRows(sb: SB, userId: string, rows: readonly { tmdb_t
   for (const t of ["movie", "tv"] as const) {
     const ids = rows.filter((r) => r.tmdb_type === t).map((r) => r.tmdb_id);
     if (!ids.length) continue;
-    const { error } = await sb.from("library_items").delete().eq("user_id", userId).eq("tmdb_type", t).in("tmdb_id", ids);
+    let error: { message: string } | null = null;
+    for (let i = 0; i < 3; i++) { // a timed-out try is retried (the delete is idempotent)
+      try { ({ error } = await sb.from("library_items").delete().eq("user_id", userId).eq("tmdb_type", t).in("tmdb_id", ids)); } catch (e) { error = { message: String(e) }; }
+      if (!error) break;
+    }
     if (error) throw new Error(`Smoke cleanup failed: ${error.message}`);
   }
 }
@@ -58,7 +62,9 @@ export function configured() {
 /** Signed-in Supabase client for the smoke user. Refuses anything that does not look like a dedicated test account. */
 export async function smokeClient(email = process.env.SMOKE_EMAIL!, password = process.env.SMOKE_PASSWORD!) {
   if (!/smoke|test/i.test(email)) throw new Error(`SMOKE_EMAIL must be a dedicated test account (its address must contain "smoke" or "test"); got ${email}`);
-  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+  // Every request is bounded: an unanswered call once hung a test's cleanup until the 90 s test timeout (2026-12-12).
+  const bounded: typeof fetch = (url, init) => fetch(url, { ...init, signal: init?.signal ?? AbortSignal.timeout(20_000) });
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false }, global: { fetch: bounded } });
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error || !data.user) throw new Error(`Smoke user cannot sign in: ${error?.message}`);
   return { sb, userId: data.user.id };
