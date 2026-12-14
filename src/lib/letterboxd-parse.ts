@@ -39,7 +39,9 @@ export function buildEntries(files: { name: string; text: string }[]): LbEntry[]
       const name = (r["Name"] ?? "").trim();
       if (!name) continue;
       const y = parseInt(r["Year"] ?? "", 10);
-      const key = r["Letterboxd URI"]?.trim() || `${name}|${y}`;
+      // One entry per film. Not the "Letterboxd URI": in diary.csv it links the diary entry, not the film, so every rewatch
+      // would become its own film (and its own lookup and "unsure" card). Name plus year is the same in all four files.
+      const key = `${name.toLowerCase()}|${Number.isFinite(y) ? y : ""}`;
       let e = all.get(key);
       if (!e) { e = { name, year: Number.isFinite(y) ? y : null, watched: false, watchlist: false, rated: 0, diaryRating: 0, diaryDate: null, markedDate: null }; all.set(key, e); }
       if (kind === "watched") { e.watched = true; e.markedDate = day(r["Date"]) ?? e.markedDate; }
