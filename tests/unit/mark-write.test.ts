@@ -61,3 +61,12 @@ test("a missing clean-up column never loses the mark: detect it and retry withou
   assert.equal(bare.watched_at, NOW);
   assert.ok(!("new_episode_at" in bare) && !("new_season" in bare) && !("stopped_min" in bare) && !("stopped_of" in bare));
 });
+
+test("Undo back to Watched keeps the first watched date", () => {
+  const r = statusRow("u1", film, "watched", undefined, NOW, true);
+  assert.ok(!("watched_at" in r), "watched_at must be left as it is");
+  assert.equal(r.status, "watched");
+  assert.equal(r.checked_at, null);
+  assert.equal(r.stopped_min, null);
+  assert.equal(statusRow("u1", film, "watched", undefined, NOW).watched_at, NOW, "a fresh mark still dates it now");
+});

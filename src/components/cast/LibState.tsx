@@ -12,7 +12,7 @@ import { PRIORITY_LABEL, STATUS_LABEL, markLabel, type Item, type Mark, type Pri
 interface Ctx {
   get: (key: string) => Mark | undefined;
   /** `quiet` turns off the "related titles" suggestion that follows a Watched mark. `opts.rate` adds rating stars to the Watched toast (for places that have no stars of their own). */
-  mark: (it: Item, status: Status | null, priority?: Priority, quiet?: boolean, opts?: { msg?: string; rate?: boolean }) => Promise<boolean>;
+  mark: (it: Item, status: Status | null, priority?: Priority, quiet?: boolean, opts?: { msg?: string; rate?: boolean; sure?: boolean }) => Promise<boolean>;
   /** Mark several unmarked titles at once, with one Undo. */
   markMany: (its: Item[], status: Status) => void;
   /** Open the franchise sheet for a title; says so in a toast instead when it has no related titles. */
@@ -129,13 +129,13 @@ export function LibProvider({ packed, children }: { packed: PackedMarks; childre
   }, []);
   const current = useCallback((k: string) => (k in overRef.current ? overRef.current[k] : live.current[k]) ?? null, []);
 
-  const save = useCallback(async (it: Item, status: Status | null, prev: Mark | null, priority?: Priority) => {
+  const save = useCallback(async (it: Item, status: Status | null, prev: Mark | null, priority?: Priority, keepDate?: boolean) => {
     const k = it.key, v = (version.current.get(k) ?? 0) + 1;
     version.current.set(k, v);
     dirty.current = true;
     setOver((o) => ({ ...o, [k]: status ? { status, priority: priority ?? prev?.priority ?? "someday", rich: prev?.rich ?? false, ...(prev?.progress ? { progress: prev.progress } : {}), ...(prev?.stopped && status !== "watched" ? { stopped: prev.stopped } : {}) } : null }));
     const run = (saveQueue.current.get(k) ?? Promise.resolve(true)).then(async () => {
-      try { await setStatus({ type: it.type, id: it.id, title: it.title, year: it.year, poster: it.poster }, status, priority); return true; }
+      try { await setStatus({ type: it.type, id: it.id, title: it.title, year: it.year, poster: it.poster }, status, priority, keepDate); return true; }
       catch {
         // A newer change to this title has already replaced what this one showed, so only the latest one rolls back.
         if (version.current.get(k) === v) { setOver((o) => ({ ...o, [k]: prev })); show({ msg: `Could not save ${it.title}. Check your connection.`, err: true }); }
@@ -146,16 +146,19 @@ export function LibProvider({ packed, children }: { packed: PackedMarks; childre
     return run;
   }, [show]);
 
-  const mark = useCallback((it: Item, status: Status | null, priority?: Priority, quiet?: boolean, opts?: { msg?: string; rate?: boolean }): Promise<boolean> => {
+  const mark = useCallback((it: Item, status: Status | null, priority?: Priority, quiet?: boolean, opts?: { msg?: string; rate?: boolean; sure?: boolean }): Promise<boolean> => {
     const k = it.key;
     const prev = (k in overRef.current ? overRef.current[k] : live.current[k]) ?? null;
     if ((prev?.status ?? null) === status && (priority === undefined || prev?.priority === priority)) return Promise.resolve(true);
-    if (status === null && prev?.rich && !window.confirm(`Remove ${it.title}? Your rating and notes for it will be deleted.`)) return Promise.resolve(false);
+    // Removing deletes the row, so a rating, a note or ticked episodes are gone for good: ask first, and offer no Undo that cannot bring them back.
+    // `opts.sure`: the caller knows nothing is lost (an episode Undo has already cleared the ticks it added).
+    const lossy = !opts?.sure && (!!prev?.rich || !!prev?.progress);
+    if (status === null && lossy && !window.confirm(`Remove ${it.title}? ${prev?.rich ? "Your rating and notes" : "Your watched episodes"} for it will be deleted.`)) return Promise.resolve(false);
     const saved = save(it, status, prev, priority);
     {
       const msg = status ? opts?.msg ?? `${it.title}: ${markLabel(status, priority ?? prev?.priority)}` : `Removed ${it.title}`;
-      // Undo after removing a title with a rating or note cannot bring those back, so offer it only when it can.
-      const canUndo = !(status === null && prev?.rich);
+      // Undo after removing a title with a rating, a note or watched episodes cannot bring those back, so offer it only when it can.
+      const canUndo = !(status === null && lossy);
       // One orange pill names the change it makes. Using it applies the change and offers the way back, so you can flip back and forth
       // (To watch <-> Must watch, Watching <-> Partly watched); the button itself removes the mark.
       const flip = (cur: Mark): { label: string; run: () => void } | undefined => {
@@ -171,7 +174,7 @@ export function LibProvider({ packed, children }: { packed: PackedMarks; childre
       const action = status ? flip({ status, priority: priority ?? prev?.priority ?? "someday", rich: false, progress: prev?.progress }) : undefined;
       // Marked Watched from a place with no stars of its own and not rated yet: the toast offers the stars. One write (`setRating`), queued behind the mark's own save.
       const rate = status === "watched" && opts?.rate && prev?.status !== "watched" && !prev?.rich ? it : undefined;
-      const id = show({ msg, pending: true, action, rate, undo: canUndo ? () => { setToast(null); save(it, prev?.status ?? null, status ? { status, priority: priority ?? "someday", rich: false, progress: prev?.progress } : null, prev?.priority); } : undefined });
+      const id = show({ msg, pending: true, action, rate, undo: canUndo ? () => { setToast(null); save(it, prev?.status ?? null, status ? { status, priority: priority ?? "someday", rich: false, progress: prev?.progress } : null, prev?.priority, status !== null); } : undefined });
       // Having watched one, offer the rest of its franchise: the toast grows a button once we know there is something to mark.
       if (rate) { clearTimeout(timer.current); timer.current = setTimeout(() => setToast(null), 8000); }
       if (status === "watched" && !quiet) franchise(it).then((groups) => {

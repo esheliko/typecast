@@ -22,8 +22,8 @@ type Single = { type: MediaType; id: number; title: string; year: string; poster
  * Quick mark: one database write and nothing else. No revalidation: LibProvider holds the truth on screen and refreshes the
  * server-rendered pages once, on the next navigation after a burst of marks.
  */
-export async function setStatus(item: Single, status: Status | null, priority?: Priority) {
-  await writeStatus(item, status, priority);
+export async function setStatus(item: Single, status: Status | null, priority?: Priority, keepDate?: boolean) {
+  await writeStatus(item, status, priority, keepDate === true);
 }
 
 /** Same write, then a full refresh. For flows that show server data right away (import review). */
@@ -32,7 +32,7 @@ export async function setStatusFresh(item: Single, status: Status | null, priori
   done();
 }
 
-async function writeStatus(item: Single, status: Status | null, priority?: Priority) {
+async function writeStatus(item: Single, status: Status | null, priority?: Priority, keepDate = false) {
   const { sb, user } = await requireUser();
   if (status === null) {
     const { error } = await sb.from("library_items").delete().eq("user_id", user.id).match(where(item.type, item.id));
@@ -41,7 +41,7 @@ async function writeStatus(item: Single, status: Status | null, priority?: Prior
     if (!STATUSES.includes(status)) throw new Error("Bad status");
     if (priority !== undefined && priority !== "someday" && priority !== "must") throw new Error("Bad priority");
     // ONE write: the row also settles the new-episode flag and a film's stopped time (lib/mark-write.ts).
-    const row = statusRow(user.id, item, status, priority, new Date().toISOString());
+    const row = statusRow(user.id, item, status, priority, new Date().toISOString(), keepDate);
     const up = (r: Record<string, unknown>) => sb.from("library_items").upsert(r, { onConflict: "user_id,tmdb_type,tmdb_id" });
     let r = row, { error } = await up(r);
     // At most one retry per clean-up group: drop only the group whose column is missing.
