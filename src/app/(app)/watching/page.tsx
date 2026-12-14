@@ -36,7 +36,7 @@ export default async function WhoPage({ searchParams }: { searchParams: Promise<
     return (
       <div className="wx wx-start"><div className="wx-startbox">
         <h1 className="wx-startt">Couldn&rsquo;t load that title</h1>
-        <p className="muted">TMDB did not answer. Try again in a moment.</p>
+        <p className="muted">The film and TV database isn&rsquo;t answering right now. Try again in a moment.</p>
         <Link className="btn" href="/watching">Start again</Link>
       </div></div>
     );

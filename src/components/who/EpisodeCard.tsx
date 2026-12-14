@@ -21,7 +21,7 @@ export function EpisodeCard({ s, e }: { s: number; e: number }) {
   }, [brief.id, s, e]);
   const code = posCode({ s, e });
   if (ep === undefined) return <div className="wx-epcard" aria-hidden="true"><span className="sk-b wx-epstill" /><span style={{ flex: 1 }}><Sk w="60%" h={18} /><Sk w="40%" h={12} style={{ marginTop: 8 }} /><Sk w="70%" h={12} style={{ marginTop: 8 }} /></span></div>;
-  if (ep === null) return <Soft>TMDB has no details for {code}.</Soft>;
+  if (ep === null) return <Soft>No details yet for {code}.</Soft>;
   return (
     <div className="wx-epcard">
       {ep.still

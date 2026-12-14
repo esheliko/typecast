@@ -9,7 +9,8 @@ export const GENERIC_ERROR = "Something went wrong on our side. Please try again
  * anything else is logged in full (it shows up in the Vercel runtime logs) and replaced by a plain sentence.
  */
 export function userMessage(e: unknown, where = "request", fallback = GENERIC_ERROR): string {
-  if (e instanceof TmdbError || e instanceof LbError) return e.message;
+  if (e instanceof TmdbError) { if (e.status >= 500) console.error(`[error] ${where}: ${e.detail}`); return e.message; }
+  if (e instanceof LbError) return e.message;
   console.error(`[error] ${where}:`, e);
   return fallback;
 }

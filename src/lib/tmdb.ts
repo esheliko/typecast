@@ -10,14 +10,19 @@ import type { Appearances, BrowseItem, BrowseList, BrowseType, CastMember, Credi
 const BASE = process.env.TMDB_BASE_URL ?? "https://api.themoviedb.org/3";
 const HOUR = 3600;
 
+/**
+ * `message` is what a user may see, in plain words (no "TMDB", no status codes); `detail` is the technical reason, which goes
+ * to the server log (`userMessage` in lib/errors.ts) and never to the screen.
+ */
 export class TmdbError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public detail = message) { super(message); }
 }
+const DOWN = "The film and TV database isn't answering right now. Try again in a moment.";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function tmdb(path: string, params: Record<string, string> = {}, revalidate = 6 * HOUR): Promise<any> {
   const token = process.env.TMDB_TOKEN;
-  if (!token) throw new TmdbError(500, "TMDB_TOKEN is not set on the server.");
+  if (!token) throw new TmdbError(500, DOWN, "TMDB_TOKEN is not set on the server.");
   const u = new URL(BASE + path);
   u.searchParams.set("language", process.env.TMDB_LANGUAGE ?? "en-US");
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
@@ -40,12 +45,12 @@ const inflight = new Map<string, Promise<string>>();
 async function fetchText(u: URL, headers: Record<string, string>, revalidate: number): Promise<string> {
   let r: Response;
   try { r = await fetch(u, { headers, next: { revalidate } }); }
-  catch { throw new TmdbError(502, "Cannot reach TMDB."); }
-  if (r.status === 401) throw new TmdbError(500, "TMDB rejected the server token.");
-  if (r.status === 404) throw new TmdbError(404, "Not found on TMDB.");
-  if (r.status === 429) throw new TmdbError(429, "TMDB is busy. Try again in a moment.");
-  if (!r.ok) throw new TmdbError(502, `TMDB returned ${r.status}.`);
-  try { return await r.text(); } catch { throw new TmdbError(502, "Cannot reach TMDB."); }
+  catch { throw new TmdbError(502, DOWN, "Cannot reach TMDB."); }
+  if (r.status === 401) throw new TmdbError(500, DOWN, "TMDB rejected the server token.");
+  if (r.status === 404) throw new TmdbError(404, "We couldn't find that one.", "Not found on TMDB.");
+  if (r.status === 429) throw new TmdbError(429, "Too many lookups at once. Try again in a moment.", "TMDB said 429.");
+  if (!r.ok) throw new TmdbError(502, DOWN, `TMDB returned ${r.status}.`);
+  try { return await r.text(); } catch { throw new TmdbError(502, DOWN, "TMDB stopped mid-answer."); }
 }
 
 const yr = (d?: string) => (d ?? "").slice(0, 4);
