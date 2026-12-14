@@ -286,7 +286,7 @@ export function PersonNode({ node }: { node: PNode }) {
       {/* 3. You know them from */}
       <Section title="You know them from" count={data ? known.length : undefined}>
         {!data && !err && <RowsSk n={2} />}
-        {data && !known.length && <p className="small muted" style={{ margin: 0 }}>Nothing in your library or watchlist yet{credits.length ? `, but ${credits.filter((c) => !c.extra).length} other credits on TMDB` : ""}.</p>}
+        {data && !known.length && <p className="small muted" style={{ margin: 0 }}>Nothing in your library yet{credits.length ? `, but ${credits.filter((c) => !c.extra).length} other credits on TMDB` : ""}.</p>}
         {data && known.slice(0, knownLim.shown).map((c) => {
           const w = whenRow(c);
           const st = lib.get(c.key)?.status;

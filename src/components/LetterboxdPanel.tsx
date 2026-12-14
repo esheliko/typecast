@@ -42,7 +42,7 @@ export default function LetterboxdPanel({ link }: { link: LetterboxdLink | null 
         {!entries && picked && !readErr && !busy && <p className="small err" style={{ margin: "10px 0 0" }}>Nothing found in that file.</p>}
         {entries && !busy && (
           <>
-            <p className="small" style={{ margin: "10px 0" }}>{watched} watched ({rated} rated), {watchingN} watching, {listed} to watch.</p>
+            <p className="small" style={{ margin: "10px 0" }}>{[watched || !(watchingN || listed) ? `${watched} watched${rated ? ` (${rated} rated)` : ""}` : "", watchingN ? `${watchingN} watching` : "", listed ? `${listed} to watch` : ""].filter(Boolean).join(", ")}.</p>
             <button className="btn gold" type="button" onClick={run}>Import</button>
           </>
         )}

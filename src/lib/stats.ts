@@ -30,7 +30,6 @@ export function watchedIn(lib: LibItem[], year: StatYear): LibItem[] {
 
 /** Whole weeks since a fixed Monday: consecutive numbers are consecutive calendar weeks (UTC, weeks start on Monday). */
 export const weekIndex = (ms: number) => Math.floor((Math.floor(ms / DAY) + 3) / 7);
-const weekStart = (w: number) => (w * 7 - 3) * DAY;
 
 /** The longest run of consecutive weeks that each have at least one watch date. */
 export function longestStreak(dates: number[]): Streak | null {
@@ -41,7 +40,10 @@ export function longestStreak(dates: number[]): Streak | null {
     cur = weeks[i] === weeks[i - 1] + 1 ? { start: cur.start, len: cur.len + 1 } : { start: weeks[i], len: 1 };
     if (cur.len > best.len) best = cur;
   }
-  return { weeks: best.len, from: weekStart(best.start), to: weekStart(best.start + best.len - 1) };
+  // The run is shown as real dates: the first watch in its first week and the last watch in its last week, not the Mondays.
+  const end = best.start + best.len - 1;
+  const inWeek = (w: number) => dates.filter((d) => weekIndex(d) === w);
+  return { weeks: best.len, from: Math.min(...inWeek(best.start)), to: Math.max(...inWeek(end)) };
 }
 
 export interface LibraryStats {

@@ -21,7 +21,8 @@ test("longestStreak counts consecutive weeks, not days", () => {
   const s = longestStreak([at("2026-01-05T10:00:00Z"), at("2026-01-07T10:00:00Z"), at("2026-01-14T10:00:00Z"), at("2026-01-21T10:00:00Z"), at("2026-02-11T10:00:00Z"), at("2026-02-18T10:00:00Z")])!;
   assert.equal(s.weeks, 3);
   assert.equal(new Date(s.from).toISOString().slice(0, 10), "2026-01-05");
-  assert.equal(new Date(s.to).toISOString().slice(0, 10), "2026-01-19");
+  // Changed on purpose: the run ends on the last real watch (Wed 21 Jan), not on that week's Monday.
+  assert.equal(new Date(s.to).toISOString().slice(0, 10), "2026-01-21");
   assert.equal(longestStreak([at("2026-03-04T00:00:00Z")])!.weeks, 1);
 });
 
