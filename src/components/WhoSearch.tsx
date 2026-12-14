@@ -8,7 +8,7 @@ import { PositionPicker } from "./who/PositionControl";
 import { FindAnswer, useActorFind } from "./who/FindAnswer";
 import GoogleLink from "./who/GoogleLink";
 import { whoApi } from "@/lib/who-client";
-import { appearsLabel, matchWho, startPos, type Part } from "@/lib/who-search";
+import { appearsLabel, castList, matchWho, startPos, type Part } from "@/lib/who-search";
 import { posLabel } from "@/lib/who-scope";
 import type { WhoBrief } from "@/lib/who-data";
 import type { Pos, WhoFace } from "@/lib/who-types";
@@ -78,8 +78,10 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
   const { actor, finding } = useActorFind(q, !!sel);
   const showName = !!sel || actorMode;
 
-  const matches = useMemo(() => (faces ? matchWho(faces, q) : []), [faces, q]);
   const term = q.trim();
+  // Nothing typed yet: the cast itself (you may not know the name, that's why you're asking); typing narrows it.
+  const browsing = term.length < 2;
+  const matches = useMemo(() => (!faces ? [] : browsing ? castList(faces) : matchWho(faces, q)), [faces, q, browsing]);
   const pick = changing || !sel;
   const choose = (t: WhoTitle) => { setChanging(false); setSel(t); setTq(""); setHits(null); setQ(""); };
   const others = watching.filter((w) => w.key !== sel?.key);
@@ -120,11 +122,11 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
 
       {state === "error" && <p className="small muted" role="alert">Couldn&rsquo;t load the cast just now. Try again in a moment.</p>}
       {state === "loading" && sel && <p className="muted"><span className="spin" aria-hidden="true" />Loading the cast…</p>}
-      {faces && term.length >= 2 && (
+      {faces && (browsing ? matches.length > 0 : true) && (
         matches.length === 0
           ? <p className="muted" role="status">No one called &ldquo;{term}&rdquo; {sel?.type !== "tv" ? "in this film" : pos?.s == null ? "in this series" : `up to ${posLabel(pos)}`}. Try part of the name or the character.</p>
           : (
-            <ul className="whs-list" aria-label="Matching cast">
+            <ul className="whs-list" aria-label={browsing ? "Cast so far" : "Matching cast"}>
               {matches.map((m) => (
                 <li key={m.face.id}>
                   <PersonLink className="whs-person" pid={m.face.id} it={{ name: m.face.name, photo: m.face.photo }}>

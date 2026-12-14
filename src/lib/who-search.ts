@@ -54,6 +54,15 @@ export function matchWho(faces: readonly WhoFace[], q: string, max = 30): WhoMat
   return rows.sort((a, b) => a.rank - b.rank || PART_ORDER[a.m.face.part] - PART_ORDER[b.m.face.part] || b.m.face.n - a.m.face.n || a.m.face.name.localeCompare(b.m.face.name)).slice(0, max).map((r) => r.m);
 }
 
+/**
+ * Before anything is typed: the whole cast up to the place, so someone who doesn't know the name can still spot the face. Same order as
+ * matches (who is in this episode, the main cast, the rest; then most episodes), no highlight.
+ */
+export function castList(faces: readonly WhoFace[], max = 30): WhoMatch[] {
+  return [...faces].sort((a, b) => PART_ORDER[a.part] - PART_ORDER[b.part] || b.n - a.n || a.name.localeCompare(b.name)).slice(0, max)
+    .map((f) => { const role = roleLabel(f.role); return { face: f, role, name: [{ t: f.name, hit: false }], roleParts: [{ t: role, hit: false }], by: "name" as const }; });
+}
+
 /** "3 episodes" for someone who guested; "Main cast" for a regular (their totals say little); nothing when unknown. */
 export function appearsLabel(f: WhoFace): string {
   if (f.part === "main") return "Main cast";
