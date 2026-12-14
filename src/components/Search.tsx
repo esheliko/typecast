@@ -150,7 +150,7 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
     <>
       <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="field">
-          <input ref={input} type="search" aria-label="Search films, series and people" placeholder="Search a film, series or person" value={q}
+          <input dir="auto" ref={input} type="search" aria-label="Search films, series and people" placeholder="Search a film, series or person" value={q}
             onChange={(e) => { setQ(e.target.value); setExact(false); }} onKeyDown={onInputKey} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} enterKeyHint="search" autoComplete="off" />
         </div>
         {recents && (
@@ -167,7 +167,7 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
         <div className="results" ref={box} onKeyDown={onResultsKey} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) remember(); }}>
           <p className="sr-only" role="status" aria-live="polite">{state === "idle" ? summary : ""}</p>
           {state === "loading" && !hits && <p className="muted" style={{ marginTop: 20 }}><span className="spin" aria-hidden="true" />Searching…</p>}
-          {state === "error" && <p className="err" style={{ marginTop: 20 }}>{error}</p>}
+          {state === "error" && <p className="err" role="alert" style={{ marginTop: 20 }}>{error}</p>}
           {hits && state !== "error" && (
             <div style={{ opacity: state === "loading" ? 0.55 : 1, transition: "opacity .15s" }}>
               {fix && <p className="muted" style={{ marginTop: 16 }}>Showing results for <b>{fix}</b>. <button type="button" className="linkish" onClick={() => setExact(true)}>Search for &quot;{term}&quot; instead</button></p>}

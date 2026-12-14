@@ -301,7 +301,7 @@ export function Modal({ children }: { children: React.ReactNode }) {
 
   return (
     <InModal.Provider value>
-      <div ref={box} className={hand ? "modal handoff" : "modal"} role="dialog" aria-modal="true" aria-label={path.startsWith("/person") ? "Person details" : "Title details"} tabIndex={-1} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <div ref={box} className={hand ? "modal handoff" : "modal"} role="dialog" aria-modal="true" aria-label={(() => { const l = trail.steps[trail.i]?.label; return l && !FALLBACK.has(l) ? l : path.startsWith("/person") ? "Person details" : "Title details"; })()} tabIndex={-1} onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
         <div className="sheet">
           <div className="sheet-bar">
             {/* With nowhere to go back or forward the arrows are hidden, not shown greyed out. */}

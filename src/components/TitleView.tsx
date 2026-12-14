@@ -316,7 +316,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {t.poster && <img className="sh-poster" src={img(t.poster, "w185")} alt="" />}
         <div style={{ minWidth: 0 }}>
-          <h1 className="sh-title">{t.title} <RelatedButton it={t} labelled /> <GlimpseButton spec={titleSpec(t)} showText="About" /> {t.imdbId && <a className="imdb-link" href={`https://www.imdb.com/title/${t.imdbId}/`} target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb" title="Open on IMDb">IMDb ↗</a>}</h1>
+          <h1 className="sh-title">{t.title} <RelatedButton it={t} labelled /> <GlimpseButton spec={titleSpec(t)} showText="About" /> {t.imdbId && <a className="imdb-link" href={`https://www.imdb.com/title/${t.imdbId}/`} target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb (opens in a new tab)" title="Open on IMDb">IMDb ↗</a>}</h1>
           <div className="sh-meta">{meta.map((x, i) => <Fragment key={i}>{i ? " · " : null}{x}</Fragment>)}{!t.show && <ImdbRate k={t.key} lead={meta.length ? " · " : ""} />}</div>
           {t.show && <ShowFacts t={t} today={today} />}
           {t.release && <ReleaseLine date={releaseFor(t.releaseBy, profile.country, t.release)} k={t.key} today={today} />}

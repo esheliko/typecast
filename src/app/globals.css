@@ -407,7 +407,7 @@ li.row { gap: 10px; }
 .more .row { padding-right: 0; }
 @media (min-width: 720px) { .modal { padding: 40px 0; align-items: center; } .sheet { border-radius: 18px; height: min(100%, 860px); } }
 @keyframes modal-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .modal, .sheet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .modal, .sheet, .fsheet { animation: none; } }
 
 /* Franchise checklist: mark the rest of a collection or universe from one list */
 .fr { margin-top: 10px; }

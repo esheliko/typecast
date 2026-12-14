@@ -91,11 +91,13 @@ export function FranchiseSheet({ it, load, loadSimilar, onClose }: { it: Item; l
   }, [it, load, loadSimilar]);
   const shown = !loadSimilar || mode === "franchise" ? groups : all && all.filter((g) => g.by === mode);
   useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
     close.current?.focus();
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    // Capture phase on window so Esc closes only this sheet, not the title popup underneath it; focus goes back where it was.
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onClose(); } };
     const unlock = lockScroll();
-    window.addEventListener("keydown", key);
-    return () => { window.removeEventListener("keydown", key); unlock(); };
+    window.addEventListener("keydown", key, true);
+    return () => { window.removeEventListener("keydown", key, true); unlock(); prev?.focus?.({ preventScroll: true }); };
   }, [onClose]);
   return (
     <div className="fsheet-wrap" onClick={onClose}>

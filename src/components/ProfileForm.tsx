@@ -79,7 +79,7 @@ export default function ProfileForm({ initial }: { initial: Profile }) {
         </div>
       </div>
       <SettingRow label="Your services" value={summary}>
-        <input id="svq" type="search" aria-label="Search or add a service" placeholder="Search or add a service" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && show.length === 0 && addCustom(q)} style={{ width: "100%", marginBottom: 8 }} />
+        <input dir="auto" id="svq" type="search" aria-label="Search or add a service" placeholder="Search or add a service" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && show.length === 0 && addCustom(q)} style={{ width: "100%", marginBottom: 8 }} />
         {/* Keep focus in the search box when a pill is clicked (mousedown would otherwise move focus to the button). */}
         <div className="chips" onMouseDown={(e) => { if ((e.target as Element).closest("button")) e.preventDefault(); }}>
           {error ? <span className="err small">{error}</span> : list === null ? <span className="small muted"><span className="spin" />Loading</span>

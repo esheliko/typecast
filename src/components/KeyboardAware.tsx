@@ -1,4 +1,5 @@
 "use client";
+import { smooth } from "@/lib/motion";
 import { useEffect } from "react";
 
 // On phones the on-screen keyboard covers the bottom of the page. Publish its height as --kb (pages and sheets pad
@@ -25,7 +26,7 @@ export default function KeyboardAware() {
         const top = Number.parseFloat(getComputedStyle(root).getPropertyValue("--top-h")) || 56;
         const r = el.getBoundingClientRect();
         // Only scroll when the field is low on screen, or the keyboard would hide what's below it.
-        if (r.top > vv.height * 0.35 || r.top < top) el.scrollIntoView({ block: "start", behavior: "smooth" });
+        if (r.top > vv.height * 0.35 || r.top < top) el.scrollIntoView({ block: "start", behavior: smooth() });
       }, 350);
     };
     vv.addEventListener("resize", update);

@@ -98,7 +98,7 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
         )}
       </div>
 
-      {showName && <input type="search" className="whs-t" value={q} onChange={(e) => setQ(e.target.value)} aria-label="A name or role you remember" autoFocus={!!sel && matchMedia("(pointer: fine)").matches}
+      {showName && <input dir="auto" type="search" className="whs-t" value={q} onChange={(e) => setQ(e.target.value)} aria-label="A name or role you remember" autoFocus={!!sel && matchMedia("(pointer: fine)").matches}
         placeholder={sel ? "Actor or character" : "Actor and part, e.g. Brando Corleone"} autoComplete="off" enterKeyHint="search" />}
       {!sel && finding && term.length >= 3 && <p className="muted" role="status" aria-live="polite"><span className="spin" aria-hidden="true" />Looking for &ldquo;{term}&rdquo;…</p>}
       {!sel && !finding && actor && term.length >= 3 && <><FindAnswer actor={actor} term={term} /><GoogleLink term={term} /></>}
@@ -110,7 +110,7 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
               {others.map((w) => <button key={w.key} type="button" className="chip" onClick={() => choose(w)}>{w.title}</button>)}
             </div>
           )}
-          <input type="search" className="whs-t" value={tq} onChange={(e) => setTq(e.target.value)} aria-label={sel ? "Search for another film or series" : "Search for a film or series"} placeholder={sel ? "Another film or series…" : "Search a film or series…"} autoComplete="off" />
+          <input dir="auto" type="search" className="whs-t" value={tq} onChange={(e) => setTq(e.target.value)} aria-label={sel ? "Search for another film or series" : "Search for a film or series"} placeholder={sel ? "Another film or series…" : "Search a film or series…"} autoComplete="off" />
           {!sel && !actorMode && <button type="button" className="linkish whs-alt" onClick={() => setActorMode(true)}>Don’t know the title? Search by actor and part</button>}
           {hits && (hits.length === 0
             ? <p className="small muted">Nothing found.</p>
