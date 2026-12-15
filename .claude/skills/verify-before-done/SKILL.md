@@ -1,20 +1,21 @@
 ---
 name: verify-before-done
-description: Use before saying something is done, fixed, ready, live or working, and before handing the owner a build, a link or steps to try. Covers reproducing the owner's exact flow on the build they will actually use, treating other sessions' "fixed" as a claim to check, and saying plainly what could not be checked.
+description: Use before saying done, fixed, live or ready, or handing over a build or steps. Check on the build the owner will use, treat others' "fixed" as a claim, and say what you could not check.
 ---
 
 # Verify before done
 
-## Suggest before you use it
+## Offer it first
 
-This skill is a suggestion. When it fits a request and you are answering the owner directly, don't apply it yet. In one or two lines, say that this skill fits, why it fits this request, and what it would add. Then ask whether to use it and wait for their yes. For example: "The verify-before-done skill fits, since this fix is about to go to you. It would have me rerun your exact steps on the live build first, so you don't find the bug again. Use it?"
+Offer this skill before you use it, in one line: that it fits, why, and what it adds. Then wait for a yes.
 
-- If they say no, carry on without it and don't offer it again for the same request.
-- If two skills fit, offer both in one message.
-- Don't offer it for a quick question or a small change. Overuse is a cost too.
-- With nobody there to answer (a scheduled run, a worker, long work while the owner is away), don't stop to ask. Work as you would without it, and add one line to your next report naming the skill that would have fit and why.
-- Once the owner has said yes to it for a piece of work, keep using it until that work is done.
-- Rules the owner already set in the project apply whether or not the skill is in use.
+- The owner naming this skill, or saying "use the skills", is the yes. Don't ask again.
+- When three or more skills fit, offer them together in one line. One yes covers the set.
+- If they say no, carry on without it for this request.
+- Skip the offer for quick questions and small changes.
+- With nobody there to answer, use it only if the owner's request already said yes. Otherwise work without it and name it in one line of your next report.
+- Once yes, keep using it until that work is done.
+- When things clash, the owner's request comes first, then the project's own rules, then this skill. The "Always waits for a yes" list in guardrails holds either way.
 
 ## What done means
 
@@ -40,6 +41,10 @@ The owner tests things themselves and catches claims that aren't true. Every fal
 - Reproduce it first, in the owner's conditions. If you can't, say so, and show the closest you got.
 - Fix the whole class, not the single case. One panel hidden under the status bar means checking every panel at the top.
 - Prove it with an after-screenshot that answers the complaint in the owner's own words.
+
+## When you can't run it
+
+If the build can't run here (no login, no data, no device), prove what you can: tests for the logic, a full build, and a read of the changed code path. Then list the rest as device checks for the owner. Never let a passing build stand in for "it works".
 
 ## Claims from elsewhere
 

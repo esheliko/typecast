@@ -1,20 +1,21 @@
 ---
 name: report-to-the-owner
-description: Use when writing something the owner will read about work, such as a result, a status, a finished build, a link, or an answer to "how is it going". Covers the one place to report, when to speak and when to stay quiet, findings first, links in the message itself, and writing that doesn't read as AI-written.
+description: Use when writing a result, status, build hand-off or answer the owner will read. One place to report, when to stay quiet, links in the message, and writing that doesn't read as AI-written.
 ---
 
 # Report to the owner
 
-## Suggest before you use it
+## Offer it first
 
-This skill is a suggestion. When it fits a request and you are answering the owner directly, don't apply it yet. In one or two lines, say that this skill fits, why it fits this request, and what it would add. Then ask whether to use it and wait for their yes. For example: "The report-to-the-owner skill fits this summary. It would keep it to what you need to act on, with the links inside. Use it?"
+Offer this skill before you use it, in one line: that it fits, why, and what it adds. Then wait for a yes.
 
-- If they say no, carry on without it and don't offer it again for the same request.
-- If two skills fit, offer both in one message.
-- Don't offer it for a quick question or a small change. Overuse is a cost too.
-- With nobody there to answer (a scheduled run, a worker, long work while the owner is away), don't stop to ask. Work as you would without it, and add one line to your next report naming the skill that would have fit and why.
-- Once the owner has said yes to it for a piece of work, keep using it until that work is done.
-- Rules the owner already set in the project apply whether or not the skill is in use.
+- The owner naming this skill, or saying "use the skills", is the yes. Don't ask again.
+- When three or more skills fit, offer them together in one line. One yes covers the set.
+- If they say no, carry on without it for this request.
+- Skip the offer for quick questions and small changes.
+- With nobody there to answer, use it only if the owner's request already said yes. Otherwise work without it and name it in one line of your next report.
+- Once yes, keep using it until that work is done.
+- When things clash, the owner's request comes first, then the project's own rules, then this skill. The "Always waits for a yes" list in guardrails holds either way.
 
 ## One place
 

@@ -1,20 +1,21 @@
 ---
 name: guardrails
-description: Use when a step could cost money, use up a free-tier quota (CI minutes, deploys, serverless CPU, bandwidth), delete or overwrite something, touch private data, or publish anything. Covers the owner's hard limits, how to stay under free-tier budgets, and what always waits for the owner's yes.
+description: Use when a step could cost money, use free-tier quota (CI, deploys, server CPU), delete or overwrite, touch private data or publish. Budgets, and what always waits for the owner's yes.
 ---
 
 # Guardrails
 
-## Suggest before you use it
+## Offer it first
 
-This skill is a suggestion. When it fits a request and you are answering the owner directly, don't apply it yet. In one or two lines, say that this skill fits, why it fits this request, and what it would add. Then ask whether to use it and wait for their yes. For example: "The guardrails skill fits, since this adds a CI workflow on a free plan. It would size the minutes it uses and keep it under the limit. Use it?"
+Offer this skill before you use it, in one line: that it fits, why, and what it adds. Then wait for a yes.
 
-- If they say no, carry on without it and don't offer it again for the same request.
-- If two skills fit, offer both in one message.
-- Don't offer it for a quick question or a small change. Overuse is a cost too.
-- With nobody there to answer (a scheduled run, a worker, long work while the owner is away), don't stop to ask. Work as you would without it, and add one line to your next report naming the skill that would have fit and why.
-- Once the owner has said yes to it for a piece of work, keep using it until that work is done.
-- Rules the owner already set in the project apply whether or not the skill is in use. That includes everything under "Always waits for a yes" below, which holds even when nobody asked for the skill.
+- The owner naming this skill, or saying "use the skills", is the yes. Don't ask again.
+- When three or more skills fit, offer them together in one line. One yes covers the set.
+- If they say no, carry on without it for this request.
+- Skip the offer for quick questions and small changes.
+- With nobody there to answer, use it only if the owner's request already said yes. Otherwise work without it and name it in one line of your next report.
+- Once yes, keep using it until that work is done.
+- When things clash, the owner's request comes first, then the project's own rules, then this skill. The "Always waits for a yes" list in guardrails holds either way.
 
 ## Always waits for a yes
 
@@ -44,6 +45,8 @@ Long CI once used up a free account's monthly minutes and slowed all the work. K
 - cancel runs that a newer push replaced
 
 When you add or grow a workflow, say what it costs in minutes per run and per month.
+
+Before you open a PR, read the workflow triggers to see what a PR sets off: which jobs run, and whether it makes a preview deploy. If nobody asked for a merge, a plain pushed branch costs nothing and is often enough.
 
 ## Deploys and hosting
 

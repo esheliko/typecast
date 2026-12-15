@@ -1,22 +1,21 @@
 ---
 name: user-simulation
-description: Use for UI or UX work, a polish or quality pass, a new feature that people will touch, or before a build goes to real users. Runs realistic journeys as simulated people, from non-technical first-timers to picky professionals, gathers their complaints in their own voice, and fixes what they find. Covers personas, journeys, the quality bar and what is never reopened.
+description: Use for UI or UX work, a polish pass, or before a build reaches real users. Simulated people from first-timers to picky pros run real journeys; findings are checked in code, then fixed.
 ---
 
 # User simulation
 
-## Suggest before you use it
+## Offer it first
 
-This skill is a suggestion. When it fits a request and you are answering the owner directly, don't apply it yet. In one or two lines, say that this skill fits, why it fits this request, and what it would add. Then ask whether to use it and wait for their yes. For example: "The user-simulation skill fits, since this build goes to real users next. It would run a first-timer and a picky pro through the main journeys and fix what bothers them before you see it. Use it?"
+Offer this skill before you use it, in one line: that it fits, why, and what it adds. Then wait for a yes.
 
-- If they say no, carry on without it and don't offer it again for the same request.
-- If two skills fit, offer both in one message.
-- Don't offer it for a quick question or a small change. Overuse is a cost too.
-- With nobody there to answer (a scheduled run, a worker, long work while the owner is away), don't stop to ask. Work as you would without it, and add one line to your next report naming the skill that would have fit and why.
-- Once the owner has said yes to it for a piece of work, keep using it until that work is done.
-- Rules the owner already set in the project apply whether or not the skill is in use.
-
-If the project has its own polish or UX skill, follow that skill's method for rounds, screenshots and ledgers. This skill supplies the people, the journeys and the bar.
+- The owner naming this skill, or saying "use the skills", is the yes. Don't ask again.
+- When three or more skills fit, offer them together in one line. One yes covers the set.
+- If they say no, carry on without it for this request.
+- Skip the offer for quick questions and small changes.
+- With nobody there to answer, use it only if the owner's request already said yes. Otherwise work without it and name it in one line of your next report.
+- Once yes, keep using it until that work is done.
+- When things clash, the owner's request comes first, then the project's own rules, then this skill. The "Always waits for a yes" list in guardrails holds either way.
 
 ## Who to simulate
 
@@ -63,9 +62,19 @@ Real habits the owner reports from people they know, such as a feature someone u
 - When the owner likes an existing choice, improve it before you replace it.
 - Pitch a new piece of UI in one line before building it.
 
+## When you can't run the app
+
+Sometimes the app can't run here, for example with no test login or no data. Then:
+- run the persona journeys against the code and the logic: read each screen's code path and test the rules it depends on
+- build the app, so you know it compiles and bundles
+- put every visual or touch check on the owner's device checklist as a short, specific item
+
+Say plainly which findings came from code reading. Ask once, early, for a test account or test data so the next round can run for real.
+
 ## What comes out
 
 - Findings ranked by severity, each with the persona's own words and a screenshot.
+- Check each finding in the code before fixing it, and mark it: confirmed, a deliberate design choice (leave it, or raise it with the owner), or needs screenshots to judge. Simulated complaints are leads, not facts.
 - Fix the class of problem, not one instance.
 - Fix the findings before the next build reaches the owner. They should not be the one to find a first-timer's obvious bug.
 - Anything a simulation can't prove, such as real touch or real hardware, goes on the owner's device checklist as a short, specific check.
