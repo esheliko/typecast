@@ -1,4 +1,5 @@
 "use client";
+import { smooth } from "@/lib/motion";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { KindIcon } from "@/components/KindIcon";
 import { useLib } from "../cast/LibState";
@@ -182,7 +183,7 @@ export function PersonNode({ node }: { node: PNode }) {
     if (i >= lim.shown && !lim.all) lim.toggle();
     // Only when a row was asked for ("titles in common"); the default (the watched title, from the finder) must not scroll the details.
     if (node.hl === brief.key || node.still) return;
-    const t = setTimeout(() => rowRefs.current.get(node.hl!)?.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+    const t = setTimeout(() => rowRefs.current.get(node.hl!)?.scrollIntoView({ block: "center", behavior: smooth() }), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [node.hl, data]);
@@ -199,7 +200,7 @@ export function PersonNode({ node }: { node: PNode }) {
     setSelected(id);
     if (rows.findIndex((r) => r.key === id) >= lim.shown && !lim.all) lim.toggle();
     // After the row has rendered (it may have just been revealed).
-    setTimeout(() => rowRefs.current.get(id)?.scrollIntoView({ block: "center", behavior: "smooth" }), 30);
+    setTimeout(() => rowRefs.current.get(id)?.scrollIntoView({ block: "center", behavior: smooth() }), 30);
   };
   const life = data ? lifeLine(data.birthday, data.deathday, watched.at, watched.atLabel, today) : "";
   const hereLabel = face ? (face.role ? (brief.type === "movie" ? `Plays ${roleLabel(face.role) || face.role} in ${brief.title}` : `${/themselves/i.test(roleLabel(face.role)) ? "" : "Plays "}${roleLabel(face.role)} in ${brief.title}`) : `In ${brief.title}`) : clip ? `Not listed in ${brief.title} up to ${posLabel(pos) || "here"}` : `Not listed in ${brief.title}`;
@@ -285,7 +286,7 @@ export function PersonNode({ node }: { node: PNode }) {
       {/* 3. You know them from */}
       <Section title="You know them from" count={data ? known.length : undefined}>
         {!data && !err && <RowsSk n={2} />}
-        {data && !known.length && <p className="small muted" style={{ margin: 0 }}>Nothing in your library or watchlist yet{credits.length ? `, but ${credits.filter((c) => !c.extra).length} other credits on TMDB` : ""}.</p>}
+        {data && !known.length && <p className="small muted" style={{ margin: 0 }}>Nothing in your library yet{credits.length ? `, but ${credits.filter((c) => !c.extra).length} other credits on TMDB` : ""}.</p>}
         {data && known.slice(0, knownLim.shown).map((c) => {
           const w = whenRow(c);
           const st = lib.get(c.key)?.status;

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { appearsLabel, highlight, matchWho, startPos } from "../../src/lib/who-search";
+import { appearsLabel, castList, highlight, matchWho, startPos } from "../../src/lib/who-search";
 import type { WhoFace } from "../../src/lib/who-types";
 
 const face = (id: number, name: string, role: string, part: WhoFace["part"] = "guest", n = 1): WhoFace => ({ id, name, photo: null, g: 0, role, part, n, ls: 1, le: 1, cids: [] });
@@ -72,5 +72,16 @@ describe("startPos", () => {
     assert.deepEqual(startPos("tv", "watched", { s: 1, e: 4 }, seasons), { s: null, e: null });
     assert.deepEqual(startPos("tv", undefined, null), { s: null, e: null });
     assert.equal(startPos("movie", "watching", null), null);
+  });
+});
+
+describe("castList", () => {
+  it("lists everyone before anything is typed: this episode, main cast, then the rest by most episodes", () => {
+    assert.deepEqual(castList(cast).map((m) => m.face.id), [2, 1, 4, 3]);
+  });
+  it("caps the list and marks nothing", () => {
+    const l = castList(cast, 2);
+    assert.equal(l.length, 2);
+    assert.ok(l.every((m) => m.name.every((p) => !p.hit)));
   });
 });

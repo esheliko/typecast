@@ -19,18 +19,20 @@ export function statusCleanup(type: MediaType, status: Status): Record<string, u
   };
 }
 
-/** The full upsert row for a status mark. */
+/** The full upsert row for a status mark. `keepDate` leaves `watched_at` as it is (Undo back to Watched). */
 export function statusRow(
   userId: string,
   item: { type: MediaType; id: number; title: string; year: string; poster: string | null },
   status: Status,
   priority: Priority | undefined,
   nowIso: string,
+  keepDate = false,
 ): Record<string, unknown> {
   return {
     user_id: userId, tmdb_type: item.type, tmdb_id: item.id, title: item.title, year: item.year, poster_path: item.poster, status,
     ...(priority ? { priority } : {}),
-    ...(status === "watched" ? { watched_at: nowIso, checked_at: null } : {}),
+    // `keepDate`: an Undo that puts a title back to Watched keeps the date it was first watched (other statuses never clear it).
+    ...(status === "watched" ? { ...(keepDate ? {} : { watched_at: nowIso }), checked_at: null } : {}),
     ...statusCleanup(item.type, status),
     updated_at: nowIso,
   };

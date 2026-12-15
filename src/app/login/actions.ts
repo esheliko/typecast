@@ -12,7 +12,7 @@ export async function signIn(email: string, password: string): Promise<{ error?:
     const st = (error as { status?: number }).status ?? 0;
     if (st === 429) return { error: "Too many tries. Wait a minute and try again." };
     if (st === 0 || st >= 500) { console.error("[error] signIn:", error.message); return { error: "Could not reach the sign-in service. Try again in a moment." }; }
-    return { error: "Wrong email or password." };
+    return { error: "Wrong email or password. Forgot it? Ask the person who shared Typecast with you to reset it." };
   }
   redirect("/");
 }

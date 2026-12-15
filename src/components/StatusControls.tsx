@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useLib } from "@/components/cast/LibState";
 import StarRating from "@/components/StarRating";
 import StatusIcon from "@/components/cast/StatusIcon";
@@ -39,7 +39,17 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
     if (next === 0 && before > 0) notify(`Rating cleared (was ${before} ${before === 1 ? "star" : "stars"})`, () => save(before, 0));
   };
   const [open, setOpen] = useState(false);
-  const pick = (s: Status) => { toggle(s); setOpen(false); };
+  // A pick swaps the focused button for another one (the quick buttons give way to the status button, the menu closes). Keyboard and
+  // screen-reader users would land on the page behind the popup, so focus moves to the button that replaced it.
+  const root = useRef<HTMLDivElement>(null), curBtn = useRef<HTMLButtonElement>(null), firstQ = useRef<HTMLButtonElement>(null);
+  const refocus = useRef(false);
+  const keepFocus = () => { refocus.current = !!root.current?.contains(document.activeElement); };
+  const pick = (s: Status) => { keepFocus(); toggle(s); setOpen(false); };
+  useEffect(() => {
+    if (!refocus.current) return;
+    const el = (status ? curBtn : firstQ).current;
+    if (el) { refocus.current = false; el.focus(); }
+  }, [status, open]);
   const cur: Status | null = status;
   const curKind = cur === "watchlist" && priority === "must" ? "must" : cur;
   const opt = (s: Status, cls: string) => (
@@ -48,12 +58,12 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
     </button>
   );
   return (
-    <div aria-busy={pending}>
+    <div aria-busy={pending} ref={root}>
       <div className="mc-line">
         {!cur ? (
           // Not in the library yet: say what you can do, one tap, on the same line (the menu keeps Watching / Partial).
           <div className="mc-quick" role="group" aria-label="Add to my library">
-            <button type="button" className="chip sc mc-q" onClick={() => pick("watchlist")}>
+            <button type="button" ref={firstQ} className="chip sc mc-q" onClick={() => pick("watchlist")}>
               <StatusIcon kind="watchlist" size={16} /><span className="mc-cur-t">To watch</span>
             </button>
             <button type="button" className="chip sc mc-q" onClick={() => pick("watching")}>
@@ -65,7 +75,7 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
             <button type="button" className="mc-partly" onClick={() => pick("partial")}>Partly watched</button>
           </div>
         ) : (
-        <button type="button" className={`chip sc mc-cur ${cur === "watched" ? cur : "none"}${cur === "watchlist" && priority === "must" ? " must" : ""}`} aria-expanded={open} aria-haspopup="true"
+        <button type="button" className={`chip sc mc-cur ${cur === "watched" ? cur : "none"}${cur === "watchlist" && priority === "must" ? " must" : ""}`} aria-expanded={open} ref={curBtn}
           aria-label={cur ? `${STATUS_LABEL[cur]}. Change` : "Add to my library"} onClick={() => setOpen((o) => !o)}>
           {curKind ? <StatusIcon kind={curKind} size={16} /> : <span aria-hidden="true">+</span>}
           <span className="mc-cur-t">{cur ? STATUS_LABEL[cur] : "Add to my library"}</span>
@@ -97,7 +107,7 @@ export default function StatusControls({ item, lib }: { item: Item; lib: LibItem
             </div>
           )}
           {status && (
-            <button type="button" className="mc-remove" onClick={() => { mark(item, null); setOpen(false); }}>Remove from my library</button>
+            <button type="button" className="mc-remove" onClick={() => { keepFocus(); mark(item, null); setOpen(false); }}>Remove from my library</button>
           )}
         </div>
       )}

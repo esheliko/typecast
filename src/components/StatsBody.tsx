@@ -2,11 +2,12 @@ import Link from "next/link";
 import { BarList, Extreme, Stat, StatCard, YearPicker } from "@/components/Stats";
 import type { libraryStats, StatYear } from "@/lib/stats";
 import { STATUS_LABEL, type Status } from "@/lib/types";
+import { fmtDate } from "@/lib/episodes";
 
 /** Below this many watched titles the charts would be mostly empty bars: a friendly card stands in for them. */
 export const FEW = 3;
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
-const date = (ms: number) => new Date(ms).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const date = (ms: number) => fmtDate(new Date(ms).toISOString());
 
 /**
  * The Stats page from the library alone (counts, streak, bars), with `tmdb` (the TMDB cards, or their placeholder) after it.

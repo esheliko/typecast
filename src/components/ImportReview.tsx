@@ -1,4 +1,5 @@
 "use client";
+import { smooth } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { useBackClose } from "@/lib/back-layer";
 import { lockScroll } from "@/lib/scroll-lock";
@@ -22,7 +23,7 @@ export const rank = (r: ReviewRow) => (r.problem ? 0 : r.unsure ? 1 : 2);
 let n = 0;
 export const toRows = (items: Applied[], missing: Unmatched[], failed: Failed[] = [], unsure: Unsure[] = []): ReviewRow[] => [
   ...unsure.map((u): ReviewRow => ({ id: `r${n++}`, label: u.label, item: u.guess, status: u.status, rating: u.rating, isNew: true, recs: [], unsure: { why: u.why, weak: u.weak, risky: u.risky, alts: u.alts } })),
-  ...missing.map((m): ReviewRow => ({ id: `r${n++}`, label: m.label, item: null, status: m.status, rating: m.rating, isNew: true, recs: [], problem: m.error ?? "Not found on TMDB." })),
+  ...missing.map((m): ReviewRow => ({ id: `r${n++}`, label: m.label, item: null, status: m.status, rating: m.rating, isNew: true, recs: [], problem: m.error ?? "No match found." })),
   ...failed.map((f): ReviewRow => ({ id: `r${n++}`, label: f.label, item: { key: `${f.type}:${f.id}`, type: f.type, id: f.id, title: f.title, year: f.year, poster: f.poster, rating: 0 }, status: f.status, rating: f.rating, isNew: false, recs: [], problem: `Matched, but it could not be saved (${f.error}).` })),
   ...items.map((a): ReviewRow => ({ id: `r${n++}`, label: a.label, item: { key: `${a.type}:${a.id}`, type: a.type, id: a.id, title: a.title, year: a.year, poster: a.poster, rating: 0 }, status: a.status, rating: a.rating, isNew: a.isNew, recs: [{ type: a.type, id: a.id, isNew: a.isNew, prev: a.prev }] })),
 ];
@@ -46,7 +47,7 @@ export default function ImportReviewDialog({ rows, onChange, onClose, onRevert }
   const [revertErr, setRevertErr] = useState("");
   const revertBox = useRef<HTMLDivElement>(null);
   // The revert panel sits at the top of the scrolling body: bring it into view if the list was scrolled down.
-  useEffect(() => { if (confirm || revertErr) revertBox.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [confirm, revertErr]);
+  useEffect(() => { if (confirm || revertErr) revertBox.current?.scrollIntoView({ block: "nearest", behavior: smooth() }); }, [confirm, revertErr]);
   const patch = (id: string, p: Partial<ReviewRow>) => onChange((cur) => cur.map((r) => (r.id === id ? { ...r, ...p } : r)));
 
   useEffect(() => {

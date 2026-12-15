@@ -30,7 +30,7 @@ export default function LetterboxdPanel({ link }: { link: LetterboxdLink | null 
           <p style={{ margin: "6px 0 0" }}>Letterboxd .zip or CSV (Settings, Data, Export), or text with a title per line. Checklists work: <b>[x]</b> watched, <b>[ ]</b> to watch, trailing <b>WIP</b> watching. Add a year (2019) or rating (4/5, ★★★★) if you have one. Existing titles are never overwritten.</p>
         </details>
         <input id="lbf" key={fileKey} type="file" accept=".zip,.csv,.txt,.md,.text,application/zip,text/csv,text/plain" multiple disabled={busy} onChange={(e) => pick(e.target.files)} />
-        <textarea aria-label="Paste a list" placeholder={"Or paste a list:\n[x] Inception (2010)\n[ ] Dune Part Two"} rows={3} disabled={busy} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ width: "100%", marginTop: 8 }} />
+        <textarea dir="auto" aria-label="Paste a list" placeholder={"Or paste a list:\n[x] Inception (2010)\n[ ] Dune Part Two"} rows={3} disabled={busy} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ width: "100%", marginTop: 8 }} />
         <div className="small muted" style={{ marginTop: 8, display: "flex", alignItems: "center", gap: 8 }}>
           <label htmlFor="plain">Unmarked lines are</label>
           <select id="plain" value={plain} disabled={busy} onChange={(e) => setPlain(e.target.value as Plain)}>
@@ -42,7 +42,7 @@ export default function LetterboxdPanel({ link }: { link: LetterboxdLink | null 
         {!entries && picked && !readErr && !busy && <p className="small err" style={{ margin: "10px 0 0" }}>Nothing found in that file.</p>}
         {entries && !busy && (
           <>
-            <p className="small" style={{ margin: "10px 0" }}>{watched} watched ({rated} rated), {watchingN} watching, {listed} to watch.</p>
+            <p className="small" style={{ margin: "10px 0" }}>{[watched || !(watchingN || listed) ? `${watched} watched${rated ? ` (${rated} rated)` : ""}` : "", watchingN ? `${watchingN} watching` : "", listed ? `${listed} to watch` : ""].filter(Boolean).join(", ")}.</p>
             <button className="btn gold" type="button" onClick={run}>Import</button>
           </>
         )}

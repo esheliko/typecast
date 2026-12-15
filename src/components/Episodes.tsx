@@ -1,4 +1,5 @@
 "use client";
+import { smooth } from "@/lib/motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { setWatchedUpTo } from "@/app/actions";
@@ -49,7 +50,7 @@ export default function Episodes({ item, seasons, progress, status, today, ended
   const [err, setErr] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [undo, setUndo] = useState<{ to: P } | null>(null);
+  const [undo, setUndo] = useState<{ to: P; st: Status | null } | null>(null);
   const [fail, setFail] = useState("");
   const root = useRef<HTMLElement>(null);
   const want = useRef<number | null>(null);
@@ -89,12 +90,12 @@ export default function Episodes({ item, seasons, progress, status, today, ended
     if (!data || want.current === null) return;
     const e = want.current; want.current = null;
     setOpen(e);
-    requestAnimationFrame(() => root.current?.querySelector(`[data-ep="${e}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    requestAnimationFrame(() => root.current?.querySelector(`[data-ep="${e}"]`)?.scrollIntoView({ behavior: smooth(), block: "start" }));
   }, [data]);
 
   const jump = useCallback((ss: number, e: number) => {
     want.current = e;
-    if (ss === s && data) { setOpen(e); want.current = null; requestAnimationFrame(() => root.current?.querySelector(`[data-ep="${e}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" })); }
+    if (ss === s && data) { setOpen(e); want.current = null; requestAnimationFrame(() => root.current?.querySelector(`[data-ep="${e}"]`)?.scrollIntoView({ behavior: smooth(), block: "start" })); }
     else setS(ss);
   }, [s, data]);
   // Opened from a Library row's episode chip (`?ep=S.E`): open that episode once, when the popup first shows.
@@ -111,17 +112,31 @@ export default function Episodes({ item, seasons, progress, status, today, ended
   }, [jump]);
 
   /** Moves your progress to `to` (null clears it), on screen at once; puts it back if the save fails. */
-  async function moveTo(to: P, offerUndo = true) {
+  async function moveTo(to: P, offerUndo = true): Promise<boolean> {
     const before = p, beforeSt = st;
     setSaving(true); setFail(""); setP(to);
     try {
       const now = await setWatchedUpTo(item, to?.s ?? 1, to?.e ?? 0);
       setSt(now);
       lib.setPlace(tvKey, to, now);
-      setUndo(offerUndo ? { to: before } : null);
+      setUndo(offerUndo ? { to: before, st: beforeSt } : null);
       lib.touch();
+      setSaving(false);
+      return true;
     } catch { setP(before); setSt(beforeSt); setFail("Could not save. Check your connection and try again."); }
     setSaving(false);
+    return false;
+  }
+  /**
+   * Undo puts the place back, and the status too when the tick changed it: a first tick adds the series as Watching, so undoing
+   * it takes the series back out of the library (or back to To watch) instead of leaving it under Watching with nothing ticked.
+   */
+  async function undoLast(u: { to: P; st: Status | null }) {
+    if (!(await moveTo(u.to, false))) return;
+    if (u.st === null || u.st === "watchlist") {
+      lib.mark({ key: tvKey, type: "tv", id: item.id, title: item.title, year: item.year, poster: item.poster }, u.st, undefined, true, { sure: true });
+      setSt(u.st);
+    }
   }
   const markUpTo = (x: { s: number; e: number }) => moveTo({ s: x.s, e: x.e });
   /** The tick on a watched episode: you stopped just before it. */
@@ -140,6 +155,8 @@ export default function Episodes({ item, seasons, progress, status, today, ended
   const seasonInfo = seasons.find((x) => x.n === s);
   const airedCount = eps.filter((x) => aired(x, today)).length;
   const lastAiredHere = [...eps].reverse().find((x) => aired(x, today)) ?? null;
+  // The tick-all button marks everything up to its last episode, earlier seasons included: when those are not done yet, its label says so.
+  const earlierOpen = s > 0 && seasons.some((x) => x.n > 0 && x.n < s && !upTo({ s: x.n, e: x.eps }, p));
   const list = seasons;
 
   return (
@@ -149,7 +166,7 @@ export default function Episodes({ item, seasons, progress, status, today, ended
         <div className="ep-seasons" role="group" aria-label="Season">
           {list.map((x) => (
             <button key={x.n} type="button" className="chip" aria-pressed={x.n === s} onClick={() => { setOpen(null); setS(x.n); }}>
-              {x.n === 0 ? "Specials" : `S${x.n}`}{p && p.s > x.n && x.n > 0 ? " ✓" : ""}
+              {x.n === 0 ? "Specials" : `S${x.n}`}{p && x.n > 0 && (p.s > x.n || (p.s === x.n && done)) ? " ✓" : ""}
             </button>
           ))}
         </div>
@@ -161,12 +178,12 @@ export default function Episodes({ item, seasons, progress, status, today, ended
             {[seasonInfo?.eps ? plural(seasonInfo.eps, "episode") : "", data?.air ? fmtDate(data.air).slice(-4) : "", data && airedCount < eps.length ? `${airedCount} aired so far` : ""].filter(Boolean).join(" · ")}
           </span>
           {lastAiredHere && !upTo(lastAiredHere, p) && (
-            <button type="button" className="btn sm" disabled={saving} onClick={() => markUpTo(lastAiredHere)}>{airedCount < eps.length ? "Tick all aired" : "Tick whole season"}</button>
+            <button type="button" className="btn sm" disabled={saving} onClick={() => markUpTo(lastAiredHere)}>{earlierOpen ? `Tick all up to ${epCode(lastAiredHere.s, lastAiredHere.e)}` : airedCount < eps.length ? "Tick all aired" : "Tick whole season"}</button>
           )}
         </div>
         {(undo || fail) && (
           <div className="ep-note small" role="status">
-            {fail ? <span className="err">{fail}</span> : <>{p ? `Up to ${epCode(p.s, p.e)}` : "No episodes ticked"} <button type="button" className="linkish" disabled={saving} onClick={() => moveTo(undo!.to, false)}>Undo</button></>}
+            {fail ? <span className="err">{fail}</span> : <>{p ? `Up to ${epCode(p.s, p.e)}` : "No episodes ticked"} <button type="button" className="linkish" disabled={saving} onClick={() => undoLast(undo!)}>Undo</button></>}
           </div>
         )}
         {finished && !seriesWatched && (

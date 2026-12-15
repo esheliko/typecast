@@ -20,6 +20,7 @@ import { epCode, epsLabel, fmtDate, isRunning, plural, untilLabel, yearSpan } fr
 import YearSpan from "@/components/YearSpan";
 import { NoteSlot } from "@/components/NoteBox";
 import { FilmResumeLine } from "@/components/ResumeSheet";
+import { durLabel } from "@/lib/film-resume";
 import NewEpPill from "@/components/NewEp";
 import { newEpDetail } from "@/lib/new-episode";
 import StatusControls from "@/components/StatusControls";
@@ -301,7 +302,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
   const guess = hd ? guessCountry(hd.get("x-vercel-ip-country"), hd.get("accept-language")) : null;
   const guessed = !!guess && guess !== saved.country;
   const profile = guessed ? { ...saved, country: guess! } : saved;
-  const rest = [typeLabel(t.type), t.runtime ? `${t.runtime} min${t.type === "tv" ? " per episode" : ""}` : "", t.genres.slice(0, 3).join(", ")].filter(Boolean);
+  const rest = [typeLabel(t.type), t.runtime ? (t.type === "tv" ? `${t.runtime} min per episode` : durLabel(t.runtime)) : "", t.genres.slice(0, 3).join(", ")].filter(Boolean);
   // The year alone is shown; the exact release date appears on hover.
   const exact = fmtDate(t.show ? t.show.first : t.release ?? "");
   const yearEl = t.show || !t.year ? null : <span title={exact || undefined}>{t.year}</span>;
@@ -316,7 +317,7 @@ export default async function TitleView({ t, origin, focus }: { t: Title; origin
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {t.poster && <img className="sh-poster" src={img(t.poster, "w185")} alt="" />}
         <div style={{ minWidth: 0 }}>
-          <h1 className="sh-title">{t.title} <RelatedButton it={t} labelled /> <GlimpseButton spec={titleSpec(t)} showText="About" /> {t.imdbId && <a className="imdb-link" href={`https://www.imdb.com/title/${t.imdbId}/`} target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb" title="Open on IMDb">IMDb ↗</a>}</h1>
+          <h1 className="sh-title">{t.title} <RelatedButton it={t} labelled /> <GlimpseButton spec={titleSpec(t)} showText="About" /> {t.imdbId && <a className="imdb-link" href={`https://www.imdb.com/title/${t.imdbId}/`} target="_blank" rel="noopener noreferrer" aria-label="Open on IMDb (opens in a new tab)" title="Open on IMDb">IMDb ↗</a>}</h1>
           <div className="sh-meta">{meta.map((x, i) => <Fragment key={i}>{i ? " · " : null}{x}</Fragment>)}{!t.show && <ImdbRate k={t.key} lead={meta.length ? " · " : ""} />}</div>
           {t.show && <ShowFacts t={t} today={today} />}
           {t.release && <ReleaseLine date={releaseFor(t.releaseBy, profile.country, t.release)} k={t.key} today={today} />}

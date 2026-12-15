@@ -59,7 +59,7 @@ export default function NoteBox({ type, id, initial, enabled, autoFocus }: { typ
   }
   return (
     <div>
-      <textarea id="note" aria-label="Notes" autoFocus={autoFocus} disabled={!enabled} value={text} onChange={(e) => change(e.target.value)} placeholder="Your thoughts, who recommended it, where you stopped" />
+      <textarea dir="auto" id="note" aria-label="Notes" autoFocus={autoFocus} disabled={!enabled} value={text} onChange={(e) => change(e.target.value)} placeholder="Your thoughts, who recommended it, where you stopped" />
       <p className="small muted" role="status" style={{ margin: "4px 0 0", minHeight: "1.5em" }}>
         {!enabled ? "Mark this title Watching, Partly watched, To watch or Watched to keep notes."
           : failed ? <span className="err" role="alert">Could not save your note. <button type="button" onClick={flush} style={{ background: "none", border: 0, color: "inherit", textDecoration: "underline", cursor: "pointer", padding: 0 }}>Retry</button></span>

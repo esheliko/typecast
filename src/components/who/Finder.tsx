@@ -190,7 +190,7 @@ export function Finder({ roster, loading, more, err, q, setQ, inputRef, recents,
     <div className="wx-finder">
       <div className="wx-stick">
       <div className="wx-find">
-        <input ref={inputRef} type="search" value={q} onChange={(ev) => setQ(ev.target.value)} aria-label="Find in this cast"
+        <input dir="auto" ref={inputRef} type="search" value={q} onChange={(ev) => setQ(ev.target.value)} aria-label="Find in this cast"
           placeholder="Actor, character or title" enterKeyHint="search" autoComplete="off" spellCheck={false} />
         <kbd className="wx-kbd" aria-hidden="true">/</kbd>
       </div>

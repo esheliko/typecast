@@ -24,10 +24,24 @@ export type RatingFilter = (typeof RATINGS)[number][0];
 export const isRatingFilter = (s: string | undefined): s is RatingFilter => RATINGS.some(([k]) => k === s);
 export const byRating = (items: LibItem[], r: RatingFilter): LibItem[] => (r === "any" ? items : r === "none" ? items.filter(isUnrated) : items.filter((l) => l.rating >= Number(r)));
 
-/** Optionally keep only one rating, sort, and optionally flip the result. Ties keep the incoming (newest-first) order. */
+/** Titles that have no value for a sort (unrated, never watched, no year). They stay at the end in both directions. */
+const MISSING: Partial<Record<SortKey, (l: LibItem) => boolean>> = {
+  rating: isUnrated,
+  watched: (l) => !l.watchedAt,
+  year: (l) => !num(l.year),
+  yearOld: (l) => !num(l.year),
+};
+
+/**
+ * Optionally keep only one rating, sort, and optionally flip the result. Ties keep the incoming (newest-first) order.
+ * Flipping reverses only the titles that have a value: lowest rating first means your lowest rated, not 300 unrated ones.
+ */
 export function orderItems(items: LibItem[], sort: SortKey, flip: boolean, rating: RatingFilter): LibItem[] {
   const kept = byRating(items, rating);
   const by = SORTERS[sort];
   const sorted = by ? [...kept].sort(by) : kept;
-  return flip ? [...sorted].reverse() : sorted;
+  if (!flip) return sorted;
+  const none = MISSING[sort];
+  if (!none) return [...sorted].reverse();
+  return [...sorted.filter((l) => !none(l)).reverse(), ...sorted.filter(none)];
 }

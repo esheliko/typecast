@@ -34,7 +34,7 @@ export default function TagPicker({ kind, label, placeholder, value, onChange }:
   return (
     <div className="picker">
       <label className="l">{label}
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" enterKeyHint="search" style={{ width: "100%", marginTop: 4, textTransform: "none", letterSpacing: 0, fontFamily: "var(--body)", fontWeight: 400, fontSize: 16 }} />
+        <input dir="auto" type="search" aria-label={label} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} autoComplete="off" enterKeyHint="search" style={{ width: "100%", marginTop: 4, textTransform: "none", letterSpacing: 0, fontFamily: "var(--body)", fontWeight: 400, fontSize: 16 }} />
       </label>
       {value.length > 0 && (
         <div className="chips" style={{ marginTop: 8 }}>
