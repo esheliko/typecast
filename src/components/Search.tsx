@@ -20,6 +20,7 @@ import { splitPair, splitCandidates } from "@/lib/search-pair";
 type Coll = { id: number; name: string; pop?: number; votes?: number; items: BrowseItem[] };
 
 const QUERY = "tc:search-query";
+const LAUNCH_QUERY = "tc:launch-query", LAUNCH_FOCUS = "tc:launch-focus"; // written by public/launch.html
 const RECENT = "tc:recent-searches";
 const readRecent = (): string[] => { try { const v = JSON.parse(localStorage.getItem(RECENT) ?? "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 6) : []; } catch { return []; } };
 const writeRecent = (v: string[]) => { try { localStorage.setItem(RECENT, JSON.stringify(v)); } catch { /* private mode: no recents */ } };
@@ -56,13 +57,19 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
     window.addEventListener("tc:clear-search", clear);
     return () => window.removeEventListener("tc:clear-search", clear);
   }, []);
-  // A refresh keeps the typed query (a normal visit starts empty).
+  // Text typed before this box came alive is kept: in the installed app's start page (public/launch.html, which hands it over in
+  // sessionStorage) or in this box while the page was still loading. Otherwise a refresh keeps the typed query (a normal visit starts empty).
   useEffect(() => {
+    const el = input.current;
     try {
+      const early = sessionStorage.getItem(LAUNCH_QUERY), focus = sessionStorage.getItem(LAUNCH_FOCUS);
+      sessionStorage.removeItem(LAUNCH_QUERY); sessionStorage.removeItem(LAUNCH_FOCUS);
       const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-      const saved = sessionStorage.getItem(QUERY);
-      if (nav?.type === "reload" && saved) setQ(saved);
-    } catch { /* storage unavailable */ }
+      const saved = nav?.type === "reload" ? sessionStorage.getItem(QUERY) : null;
+      const v = el?.value || early || saved;
+      if (v) setQ(v);
+      if (el && focus) { el.focus({ preventScroll: true }); el.setSelectionRange(9999, 9999); }
+    } catch { if (el?.value) setQ(el.value); }
   }, []);
   useEffect(() => { try { if (q) sessionStorage.setItem(QUERY, q); else sessionStorage.removeItem(QUERY); } catch { /* storage unavailable */ } }, [q]);
   useEffect(() => {

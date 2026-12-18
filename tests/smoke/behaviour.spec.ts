@@ -24,10 +24,13 @@ async function pick(page: Page, name: string) {
     const b = quick.getByRole("button", { name, exact: true });
     // A click on the early view's button can wait forever while the real page replaces it (CI red 2026-12-12, 4 runs in a row, hung 90 s).
     // Bound each try and look again; once the mark shows (the current-mark button) the click landed, so never click twice.
-    for (let i = 0; i < 3 && (await b.count()); i++) {
+    // Mid-swap neither the button nor the mark exists for a moment: wait for one of them each try, never read a bare count() (that read 0
+    // mid-swap, skipped the clicks and then waited 90 s for a status menu an unsaved title never has; CI red on PR 225).
+    for (let i = 0; i < 3; i++) {
+      await expect(b.or(cur).first()).toBeVisible({ timeout: 10_000 });
+      if (await cur.isVisible()) return;
       try { await b.click({ timeout: 10_000 }); return; } catch (e) { if (await cur.isVisible()) return; if (i === 2) throw e; }
     }
-    if (await cur.isVisible()) return;
   }
   await (await statusMenu(page)).getByRole("button", { name, exact: true }).click();
 }
