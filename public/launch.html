@@ -14,21 +14,30 @@
 -->
 <script>try{var t=localStorage.getItem("tc-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
-  :root { --bg:#eef0f4; --surface:#fff; --ink:#14161c; --muted:#5d6472; --line:#d9dce4; --chip:#e3e6ed; --gold-fill:#f0b429; --on-gold:#1a1305; --gold:#8f5f00; }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1116; --surface:#181b23; --ink:#eceef3; --muted:#98a0b0; --line:#2a2f3b; --chip:#232734; --gold-fill:#f2bd45; --gold:#f2bd45; } }
-  :root[data-theme="dark"] { --bg:#0f1116; --surface:#181b23; --ink:#eceef3; --muted:#98a0b0; --line:#2a2f3b; --chip:#232734; --gold-fill:#f2bd45; --gold:#f2bd45; }
+  :root { color-scheme:light; --focus:#7f5400; --bg:#eef0f4; --surface:#fff; --ink:#14161c; --muted:#5d6472; --line:#d9dce4; --chip:#e3e6ed; --gold-fill:#f0b429; --on-gold:#1a1305; --gold:#8f5f00; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1116; --surface:#181b23; --ink:#eceef3; --muted:#98a0b0; --line:#2a2f3b; --chip:#232734; --gold-fill:#f2bd45; --gold:#f2bd45; --focus:#f2bd45; color-scheme:dark; } }
+  :root[data-theme="dark"] { color-scheme:dark; --focus:#f2bd45; --bg:#0f1116; --surface:#181b23; --ink:#eceef3; --muted:#98a0b0; --line:#2a2f3b; --chip:#232734; --gold-fill:#f2bd45; --gold:#f2bd45; }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; overflow:hidden; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
     padding:0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
   .wrap { max-width:720px; margin:0 auto; }
-  .top { display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top, 0px)) 0 10px; }
+  .top { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; padding:calc(14px + env(safe-area-inset-top, 0px)) 0 10px; }
   .logo { display:flex; align-items:center; gap:10px; font:700 26px/1 "Barlow Condensed","Arial Narrow",Impact,sans-serif; letter-spacing:.14em; text-transform:uppercase; }
   .mark { width:22px; height:22px; border-radius:5px; background:repeating-linear-gradient(-45deg, var(--gold-fill) 0 6px, var(--ink) 6px 12px); }
   .sk { background:var(--chip); border-radius:8px; animation:pulse 1.2s ease-in-out infinite alternate; }
   @keyframes pulse { from { opacity:1; } to { opacity:.45; } }
   .wlink { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font-weight:600; font-size:14px; line-height:18px; }
   .wlink svg { width:18px; height:18px; stroke:var(--gold); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; padding-top:12px; }
+  /* Same box as the app's search (globals.css .field input, .cast-top > .search), so the hand-over to "/" does not move it. */
+  .search { margin-top:12px; padding:1px 0 8px; }
+  @media (max-width: 719px) { .search { padding-top:calc(env(safe-area-inset-top, 0px) + 9px); } }
+  /* Desktop: the app's header also holds the tab pills, which make it 60px tall; the scrollbar is always there in the app. */
+  @media (min-width: 720px) { html { scrollbar-gutter:stable; } .top { height:60px; } }
+  .field { display:flex; }
+  .field input { flex:1; min-width:0; margin:0; padding:13px 16px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:inherit; font:inherit; font-size:16px; }
+  .field input:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  @media (hover: hover) { .field input:focus { border-color:var(--gold-fill); outline:none; box-shadow:0 0 0 3px color-mix(in srgb, var(--gold-fill) 30%, transparent); } }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
   .chips .sk { width:92px; height:34px; border-radius:999px; }
   .grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px 10px; margin-top:14px; }
   .poster { aspect-ratio:2/3; border-radius:10px; }
@@ -42,9 +51,13 @@
 </style>
 </head>
 <body>
-<div class="wrap" aria-busy="true">
+<div class="wrap">
   <div class="top"><div class="logo"><span class="mark" aria-hidden="true"></span>Typecast</div>
-    <span class="wlink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Watching</span></div>
+    <span class="wlink"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>Now playing</span></div>
+  <!-- A real search box: typing starts now, and components/Search.tsx carries the text (and focus) over when "/" lands. -->
+  <form class="search" role="search" onsubmit="event.preventDefault();this.q.blur()"><div class="field">
+    <input name="q" dir="auto" type="search" aria-label="Search films, series and people" placeholder="Search a film, series or person" enterkeyhint="search" autocomplete="off">
+  </div></form>
   <!-- Same shape as app/(app)/loading.tsx (6 chips, then the poster grid), so the hand-over to the real skeleton does not jump. -->
   <div class="chips" aria-hidden="true"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
   <div class="grid" aria-hidden="true">
@@ -62,6 +75,15 @@
   <span class="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</span>
 </nav>
 <script>
+  // Keys read once by components/Search.tsx (LAUNCH_QUERY, LAUNCH_FOCUS); sessionStorage survives the move to "/" in the same tab.
+  (function () {
+    var i = document.querySelector(".field input");
+    function keep(k, v) { try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {} }
+    keep("tc:launch-query", ""); keep("tc:launch-focus", "");
+    i.addEventListener("input", function () { keep("tc:launch-query", i.value); });
+    i.addEventListener("focus", function () { keep("tc:launch-focus", "1"); });
+    i.addEventListener("blur", function () { keep("tc:launch-focus", ""); });
+  })();
   // Paint first, then go: the browser keeps this skeleton up until the real page can paint.
   requestAnimationFrame(function () { setTimeout(function () { location.replace("/"); }, 0); });
 </script>

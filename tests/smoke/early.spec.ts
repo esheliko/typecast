@@ -44,6 +44,28 @@ test.describe("show what is known first (server held back)", () => {
     await expect(box).toHaveValue("matrix");
   });
 
+  test.describe(() => {
+    test.use({ serviceWorkers: "block" }); // the service worker would answer /launch.html from its cache, past the route
+    test("installed app start: the launch page's search box takes typing, and Browse keeps the text", async ({ page }) => {
+      // The launch page leaves for "/" at once, and the browser keeps it up (and typable) while "/" is slow. Here it waits for a call instead,
+      // so the test can type into it first.
+      await page.context().route("**/launch.html", async (route) => {
+        const r = await route.fetch();
+        await route.fulfill({ response: r, body: (await r.text()).replace('location.replace("/")', 'window.__go = function () { location.replace("/"); }') });
+      });
+      await page.goto("/launch.html");
+      const box = page.locator('input[type="search"]');
+      await expect(box).toBeVisible();
+      await box.click();
+      await page.keyboard.type("matrix");
+      await page.evaluate(() => (window as unknown as { __go: () => void }).__go());
+      await page.waitForURL((u) => u.pathname === "/", { timeout: 30_000 });
+      await expect(box).toHaveValue("matrix", { timeout: 30_000 });
+      await expect(box).toBeFocused();
+      await expect(page.locator(".results")).toBeVisible();
+    });
+  });
+
   test("title popup: your status and stars show and work before the details arrive", async ({ page }) => {
     await library(page);
     await hold(page, (u) => u.pathname.startsWith("/title/"));
