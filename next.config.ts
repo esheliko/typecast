@@ -34,7 +34,17 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Keep visited pages in the client router cache so switching tabs is instant.
   // Bulk/settings actions call revalidatePath(), which clears this cache; quick marks do not (LibProvider refreshes once on the next navigation).
-  experimental: { staleTimes: { dynamic: 300, static: 300 } },
+  experimental: {
+    staleTimes: { dynamic: 300, static: 300 },
+    // GitHub Codespaces (dev only): its port forwarder rewrites Origin to localhost:3000 while X-Forwarded-Host stays
+    // <codespace>-3000.app.github.dev, so Next would reject every server action (sign-in included) as cross-origin.
+    ...(dev ? { serverActions: { allowedOrigins: ["localhost:3000", "*.app.github.dev"] } } : {}),
+  },
+  // Dev only: let the Codespaces forwarded URL load dev resources (HMR, chunks); Next 16 blocks other hosts by default.
+  allowedDevOrigins: dev ? ["*.app.github.dev"] : [],
+  // Dev only: Next 16.4's dev server applies strict route matching and 404s /login and /offline, because the popup
+  // slot's catch-all (app)/@modal/[...catchAll] also claims those URLs. `next build` accepts the tree, so production is unchanged.
+  ...(dev ? { deprecated: { looseRouteMatching: true as const } } : {}),
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

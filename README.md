@@ -55,6 +55,8 @@ npm install
 npm run dev
 ```
 
+Or open the repo in a GitHub Codespace: it installs dependencies, runs `npm run dev` and opens the app on the forwarded port. Add `TMDB_TOKEN`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as Codespaces secrets for the repo (GitHub, Settings, Codespaces) or in `.env.local`.
+
 ### Contributing
 Nobody pushes to `main` directly. Every change is a short-lived branch plus ONE pull request against `main`: run `npm run lint && npm run typecheck && npm test`, push the branch once, wait for the `verify` check on the PR to go green, then squash-merge. Once `verify` passes on `main`, `.github/workflows/deploy.yml` applies migrations and deploys to Vercel; do not deploy by hand. Full rules: `CLAUDE.md` (standing rule at the top) and `DEPLOYING.md`.
 
