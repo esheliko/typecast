@@ -1,0 +1,22 @@
+// GitHub Codespaces / Dev Containers: a new codespace installs dependencies, starts `npm run dev` and opens the app
+// in the browser on port 3000. The dev-only settings that make the forwarded *.app.github.dev URL work are in next.config.ts.
+{
+  "name": "Typecast",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm ci",
+  "postAttachCommand": "npm run dev",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Typecast", "onAutoForward": "openBrowser" }
+  },
+  // Codespaces prompts for these when the codespace is created (add them once as Codespaces secrets for this repo).
+  // Other optional values from .env.example can go in .env.local.
+  "secrets": {
+    "TMDB_TOKEN": { "description": "TMDB API Read Access Token (themoviedb.org/settings/api)" },
+    "NEXT_PUBLIC_SUPABASE_URL": { "description": "Supabase project URL (Project Settings, then API)" },
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": { "description": "Supabase anon public key (Project Settings, then API)" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["dbaeumer.vscode-eslint"] }
+  }
+}
