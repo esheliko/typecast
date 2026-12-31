@@ -8,6 +8,7 @@ import { newEpDetail } from "@/lib/new-episode";
 import type { BrowseList } from "@/lib/types";
 import { cookies } from "next/headers";
 import { FY_COOKIE, keptSalt } from "@/lib/foryou-salt";
+import { HELD_COOKIE, ownerTag, pickSalt } from "@/lib/foryou-held";
 
 const LISTS: BrowseList[] = ["foryou", "upcoming", "trending", "popular", "top", "new"];
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -35,7 +36,9 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   // Everything starts at once; the first page of titles begins as soon as the library says which list to show.
   const libP = getLibrary(), profileP = getProfile();
   // The For you shuffle of the last 10 minutes (lib/foryou-salt.ts): a refresh shows the same picks at once instead of re-ranking.
-  const salt = keptSalt((await cookies()).get(FY_COOKIE)?.value) ?? Math.floor(Math.random() * 1e9) + 1;
+  // `held`: the browser already has this shuffle's first page (prepared on the last visit, lib/foryou-held.ts), so it is not ranked here.
+  const jar = await cookies(), owner = ownerTag(await currentUid().catch(() => null));
+  const { salt, held } = pickSalt(jar.get(HELD_COOKIE)?.value, owner, keptSalt(jar.get(FY_COOKIE)?.value), Math.floor(Math.random() * 1e9) + 1);
   const plan = libP.then((lib) => {
     // With a few marked titles to learn from, the home list is "For you"; otherwise Trending.
     const learn = lib.filter((l) => l.status !== "watchlist" || l.priority === "must").length >= 3;
@@ -51,7 +54,7 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
     : list === "foryou" || list === "upcoming" ? Promise.resolve(null) // ranked: the grid asks /api/browse
     : browse(list, filters.type, 1).then((r) => ({ ...r, page: 1 }))
   ).catch(() => null));
-  const firstStream: Promise<Page | null> | null = filtered ? null : plan.then(async ({ lib, list }) => {
+  const firstStream: Promise<Page | null> | null = filtered || (held && filters.type === "all") ? null : plan.then(async ({ lib, list }) => {
     if (list !== "foryou") return null;
     const [region, uid] = await Promise.all([profileP.catch(() => undefined), currentUid().catch(() => null)]);
     return forYou(filters.type, 1, lib, salt, region, uid ?? undefined).then((r) => ({ ...r, page: 1 }));
@@ -69,6 +72,6 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
   const view = one(sp.view) === "connect" || connect.a ? "connect" : one(sp.view) === "who" || one(sp.m) === "who" ? "who" : "browse";
   return (
     <CastHome view={view} connect={connect} watching={watching}
-      browse={{ filters, filtered, list, salt, first, firstStream: list === "foryou" ? firstStream : null, genres: { movie: gm, tv: gt, all: mergeGenres(gm, gt) }, canFilterMine: profile.services.length > 0 }} />
+      browse={{ filters, filtered, list, salt, owner, first, firstStream: list === "foryou" ? firstStream : null, genres: { movie: gm, tv: gt, all: mergeGenres(gm, gt) }, canFilterMine: profile.services.length > 0 }} />
   );
 }

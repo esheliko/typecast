@@ -20,6 +20,8 @@ import { faded, loadPassed, type Passed } from "@/lib/passed";
 import { STATUS_LABEL, type BrowseItem, type BrowseList, type BrowseType } from "@/lib/types";
 import { ImdbRate } from "@/components/ImdbRate";
 import { keptSalt, saltCookie } from "@/lib/foryou-salt";
+import { HELD_KEY, heldCookie, heldFor, parseHeld, showing, type Held } from "@/lib/foryou-held";
+import { levelFromCookie } from "@/lib/cpu-level";
 
 const LISTS: { k: BrowseList; label: string; tv?: string }[] = [
   { k: "foryou", label: "For you" },
@@ -39,6 +41,8 @@ export interface BrowseProps {
   list: BrowseList;
   /** Seeds the "For you" picks, so every page of one visit comes from the same set. */
   salt: number;
+  /** Tag of the signed-in user: "For you" lists held in this browser are theirs alone (lib/foryou-held.ts). */
+  owner: string;
   /** First page from the server: of the filtered results when filtered, otherwise of the quick list. */
   first: Page | null;
   /** "For you" only: the server's ranking of page 1, still being worked out when the page is sent (it arrives in the same response). Null resolves to the grid asking for it itself. */
@@ -52,6 +56,19 @@ function countFilters(q: BrowseQuery) {
   return q.genres.length + (q.from || q.to ? 1 : 0) + q.people.length + q.companies.length + q.keywords.length + (q.sort !== "popular" ? 1 : 0) + (q.minRating ? 1 : 0) + (q.length ? 1 : 0) + (q.country ? 1 : 0) + (q.lang ? 1 : 0) + (q.mine ? 1 : 0);
 }
 
+/** The one list that is held between visits: For you, films and series together, no filters. */
+const HELD_LIST = "l:all/foryou";
+const readHeld = (owner: string): Held => { try { return parseHeld(localStorage.getItem(HELD_KEY), owner); } catch { return { owner }; } };
+/** Storage first, cookie second: the server must never be told of a list that was not kept. */
+function writeHeld(h: Held) {
+  if (!h.owner) return;
+  try { localStorage.setItem(HELD_KEY, JSON.stringify(h)); document.cookie = heldCookie(h); }
+  catch { try { localStorage.removeItem(HELD_KEY); document.cookie = heldCookie({ owner: h.owner }); } catch { /* storage and cookies blocked: every visit ranks */ } }
+}
+/** How long the screen has been quiet before the next visit's list is prepared, and how many of its posters are fetched (a phone's first screen and a bit). */
+const HELD_PAGES = 2; // a wide screen needs two at once; asked together they cost one ranking
+const PREPARE_AFTER_MS = 4000, PREPARE_POSTERS = 12;
+
 /**
  * The browse grid. Quick lists (Trending, Popular…) switch instantly on the client; detailed filters go through the URL
  * and the server. Either way every poster has one-tap Watched / To watch, and the grid keeps loading as you scroll.
@@ -59,7 +76,7 @@ function countFilters(q: BrowseQuery) {
 const SNAP = "tc:browse";
 interface Snap { url: string; salt: number; list: BrowseList; type: BrowseType; pages: Record<string, Page>; y: number; t: number }
 
-export default function Browse({ filters, filtered, list: initialList, salt: serverSalt, first, firstStream, genres, canFilterMine }: BrowseProps) {
+export default function Browse({ filters, filtered, list: initialList, salt: serverSalt, owner, first, firstStream, genres, canFilterMine }: BrowseProps) {
   const router = useRouter();
   // The "For you" seed. Kept in state (and in a snapshot while a title is open) so coming back never reshuffles the grid.
   const [salt, setSalt] = useState(serverSalt);
@@ -159,6 +176,47 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
     requestAnimationFrame(step);
   }, []);
 
+  // A For you list this browser already holds goes up before the first paint of the grid: no ranking, and its posters are in the browser cache.
+  const usedHeld = useRef(false);
+  useLayoutEffect(() => {
+    if (key !== HELD_LIST || pages[key]) return;
+    const l = heldFor(readHeld(owner), serverSalt);
+    if (!l) return;
+    usedHeld.current = true;
+    setPages((p) => (p[HELD_LIST] ? p : { ...p, [HELD_LIST]: l.page }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Remember the list on screen for a reopen soon after, then prepare the next visit's list and posters once this screen is quiet.
+  const heldPage = salt === serverSalt && pages[HELD_LIST]?.page <= HELD_PAGES ? pages[HELD_LIST] : null;
+  useEffect(() => {
+    if (key !== HELD_LIST || !heldPage) return;
+    const was = readHeld(owner);
+    const l = heldFor(was, salt);
+    if (!l || l !== was.cur || l.page.page < heldPage.page) writeHeld(showing(was, { salt, t: l?.t ?? Date.now(), page: heldPage }));
+  }, [key, heldPage, salt, owner]);
+  const listed = key === HELD_LIST && !!pages[HELD_LIST];
+  useEffect(() => {
+    if (!listed || !owner) return;
+    const t = setTimeout(async () => {
+      // Already prepared, or the server is saving CPU: the next visit then ranks as it opens.
+      if (readHeld(owner).next || levelFromCookie(document.cookie) !== "ok") return;
+      const s = Math.floor(Math.random() * 1e9) + 1;
+      const get = async (n: number): Promise<Page | null> => { const r = await fetch(`/api/browse?list=foryou&type=all&page=${n}&salt=${s}`, { priority: "low" }); return r.ok ? r.json() : null; };
+      try {
+        const a = await get(1);
+        if (!a?.items?.length) return;
+        const b = a.more ? await get(2).catch(() => null) : null; // sliced from the ranking just made
+        const have = new Set(a.items.map((i) => i.key));
+        const page: Page = b ? { ...a, page: 2, more: b.more, items: [...a.items, ...b.items.filter((i) => !have.has(i.key))] } : { ...a, page: 1 };
+        writeHeld({ ...readHeld(owner), next: { salt: s, t: Date.now(), page } });
+        if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+        const p = loadPassed();
+        for (const i of page.items.filter((x) => x.poster && !faded(p, x.key, s)).slice(0, PREPARE_POSTERS)) { const im = new Image(); im.fetchPriority = "low"; im.src = img(i.poster, "w342"); }
+      } catch { /* offline or a hiccup: the next visit ranks as it opens */ }
+    }, PREPARE_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [listed, owner]);
+
   // Keep this visit's For you shuffle for 10 minutes, so a refresh soon after shows the same picks at once (lib/foryou-salt.ts).
   useEffect(() => {
     if (list !== "foryou" || filtered) return;
@@ -223,6 +281,7 @@ export default function Browse({ filters, filtered, list: initialList, salt: ser
   // Load a quick list the first time it is picked; filtered results come from the server.
   const streamed = useRef(false);
   useEffect(() => {
+    if (usedHeld.current) { usedHeld.current = false; return; } // the held list went up in the layout effect; this first run still sees none
     if (!pages[key] && !(filtered && first)) {
       if (firstStream && !streamed.current && key === serverKey) {
         // The server is already ranking this very list: wait for it (the grid shows its skeleton) instead of asking again; if it has nothing, ask.

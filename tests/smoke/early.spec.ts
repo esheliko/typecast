@@ -44,6 +44,23 @@ test.describe("show what is known first (server held back)", () => {
     await expect(box).toHaveValue("matrix");
   });
 
+  test("opening the app later: For you is up at once, from the list prepared on the last visit", async ({ page }) => {
+    const held = () => page.evaluate(() => JSON.parse(localStorage.getItem("tc.foryou") ?? "{}") as { cur?: { salt: number }; next?: { salt: number; page: { items: { key: string }[] } } });
+    await page.goto("/?list=foryou");
+    await expect(page.locator('section[aria-label="Browse"] ul.grid a[href^="/title/"]').first()).toBeVisible({ timeout: 30_000 });
+    await expect.poll(async () => !!(await held()).next, { timeout: 40_000 }).toBe(true);
+    const next = (await held()).next!;
+    // More than 10 minutes later (the kept shuffle is gone), and the server gives the browser no list at all.
+    await page.context().clearCookies({ name: "tc_fy" });
+    await page.route("**/api/browse*", (r) => r.abort());
+    await page.goto("/?list=foryou");
+    const first = page.locator('section[aria-label="Browse"] ul.grid a[href^="/title/"]').first();
+    await expect(first).toBeVisible({ timeout: 15_000 });
+    const keys = next.page.items.map((i) => `/title/${i.key.replace(":", "/")}`);
+    expect(keys).toContain(await first.getAttribute("href"));
+    await expect.poll(async () => (await held()).cur?.salt).toBe(next.salt); // used up: a new one is prepared for the visit after
+  });
+
   test.describe(() => {
     test.use({ serviceWorkers: "block" }); // the service worker would answer /launch.html from its cache, past the route
     test("installed app start: the launch page's search box takes typing, and Browse keeps the text", async ({ page }) => {
