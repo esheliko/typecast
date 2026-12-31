@@ -45,6 +45,17 @@ For you on a refresh took 2-4 s on a big library, because every reload re-ranked
 Library tab right after opening the app (follow-up PR): the tab bar prefetches each tab's loading screen, and Library's loading screen draws the real list from the rows the layout already holds. With the server held back 3 s, the list still showed 0.6-0.9 s after the tap on a 4x slowed CPU, about 0.2 s of that being the test tool's tap.
 To test with a big library again, seed the smoke account through the Supabase management API (`/v1/projects/<ref>/database/query`, proxy-authenticated in cloud sessions) and delete the rows afterwards.
 
+## Result of the 2026-12-31 pass (opening the app)
+520 titles seeded, phone, CPU x4, 1.6 Mbps / 150 ms, local `next start` of `main` vs the branch, median of 3, from opening `/launch.html` until every poster on the first screen is there:
+
+| Opening | Before | After |
+|---|---|---|
+| More than 10 minutes after the last visit | 5.4 s (titles 2.6 s) | 1.7 s (titles 1.6 s) |
+| Within 10 minutes | 2.1 s | 1.6 s |
+| First ever on a device (nothing held) | 8.1 s | 8.7 s (one run each; nothing changed here) |
+
+Cause and fix: `docs/features/for-you.md` > Held lists.
+
 ## Open ideas (best payoff first)
 1. **The double load on a hard refresh or a shared link to a title.**
    - `RestorePopup` (`components/Modal.tsx`) replays navigation on a hard load: `router.replace` to the page underneath, then a push to the popup.
