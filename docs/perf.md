@@ -3,6 +3,7 @@
 Last sweep: PR #190 (merged 2026-11-27), done in two rounds. This file records how to measure and what is still open.
 
 ## How to measure
+- **First, seed a real-sized library** (a few hundred titles; real ones are 230-740). The smoke account has one title, so it shows Trending instead of For you and hides the slow paths; sweeps before 2026-12-04 missed them for this reason, and it cost time again on 2026-12-31. Seed through the Supabase management API (`/v1/projects/<ref>/database/query`, proxy-authenticated in cloud sessions), and afterwards delete only the rows you added.
 - `node scripts/perf.mjs --base <url> --runs 3 --out <file.json>` signs in as the smoke user (`SMOKE_EMAIL` / `SMOKE_PASSWORD`). It times these flows in a real browser, from the action until the content is visible:
   - Browse views and For you;
   - plain and connection searches;
@@ -43,7 +44,6 @@ Causes fixed:
 
 For you on a refresh took 2-4 s on a big library, because every reload re-ranked with a new shuffle. Since the follow-up PR, the shuffle is kept 10 minutes (`lib/foryou-salt.ts`), so a refresh within that time is served from the ranking already held; a reshuffle (first visit after 10 minutes) still takes 2-4 s.
 Library tab right after opening the app (follow-up PR): the tab bar prefetches each tab's loading screen, and Library's loading screen draws the real list from the rows the layout already holds. With the server held back 3 s, the list still showed 0.6-0.9 s after the tap on a 4x slowed CPU, about 0.2 s of that being the test tool's tap.
-To test with a big library again, seed the smoke account through the Supabase management API (`/v1/projects/<ref>/database/query`, proxy-authenticated in cloud sessions) and delete the rows afterwards.
 
 ## Result of the 2026-12-31 pass (opening the app)
 520 titles seeded, phone, CPU x4, 1.6 Mbps / 150 ms, local `next start` of `main` vs the branch, median of 3, from opening `/launch.html` until every poster on the first screen is there:
@@ -66,7 +66,7 @@ Cause and fix: `docs/features/for-you.md` > Held lists.
    - Today no response carries timing, so a slowdown is noticed by feel.
    - Add per-stage timing to the heavy routes and pages: `/api/browse` For you, `/api/search`, `/api/connect*`, `/api/who/find`, `/api/episode`, the title page.
    - Then `scripts/perf.mjs`, which already records `server-timing`, and `scripts/logs.mjs` show where the time goes.
-3. **For you on a large library.** The smoke account has only a few titles, so the owner's real case was never measured.
+3. **For you on a large library.** Measured with seeded libraries on 2026-12-04 and 2026-12-31 (above); the owner's own device was not.
    - Option A: fill a temporary account with a library the size of the owner's and time For you there.
    - Option B: rely on item 2 to read the owner's real refreshes.
    - The pipeline is in `lib/foryou.ts` (stage A seeds, stage B candidates, stage C details within a 1.2 s budget; ranking memoised 4 min).
