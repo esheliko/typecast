@@ -6,6 +6,9 @@ const STATIC = "typecast-static-v9";
 const PRECACHE = ["/offline", "/retry.html", "/launch.html", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
+  // The usage log's send must skip this worker: one made while a page is being replaced (a reload) is dropped if it has to come through here,
+  // even though the worker does nothing with it. Browsers without static routes (Safari) keep the plain way, which only loses that case.
+  if (e.addRoutes) e.waitUntil(e.addRoutes({ condition: { urlPattern: { pathname: "/api/usage" }, requestMethod: "POST" }, source: "network" }).catch(() => undefined));
   e.waitUntil(caches.open(STATIC).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
