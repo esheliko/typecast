@@ -63,7 +63,7 @@ export const parseLevel = (v: string | null | undefined): Level => (LEVELS as st
 
 /** API paths answered "429, resting" at this level (the screens that call them already fail soft and render nothing). */
 const LEAN_OFF = ["/api/imdb"];
-const LOW_OFF = [...LEAN_OFF, "/api/glimpse", "/api/franchise", "/api/nudges", "/api/appearances"];
+const LOW_OFF = [...LEAN_OFF, "/api/glimpse", "/api/franchise", "/api/nudges", "/api/appearances", "/api/usage"];
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(p + "/"));
 
 /**

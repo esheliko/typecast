@@ -13,6 +13,7 @@ import { posLabel } from "@/lib/who-scope";
 import type { WhoBrief } from "@/lib/who-data";
 import type { Pos, WhoFace } from "@/lib/who-types";
 import type { SearchHit } from "@/lib/types";
+import { useSearchLog } from "@/lib/useSearchLog";
 
 export interface WhoTitle { key: string; type: "movie" | "tv"; title: string; poster: string | null }
 
@@ -82,12 +83,14 @@ export default function WhoSearch({ watching }: { watching: WhoTitle[] }) {
   // Nothing typed yet: the cast itself (you may not know the name, that's why you're asking); typing narrows it.
   const browsing = term.length < 2;
   const matches = useMemo(() => (!faces ? [] : browsing ? castList(faces) : matchWho(faces, q)), [faces, q, browsing]);
+  const root = useRef<HTMLDivElement>(null);
+  useSearchLog("who", { term, ready: sel ? !!faces : !finding && !!actor, box: root, within: sel?.title });
   const pick = changing || !sel;
   const choose = (t: WhoTitle) => { setChanging(false); setSel(t); setTq(""); setHits(null); setQ(""); };
   const others = watching.filter((w) => w.key !== sel?.key);
 
   return (
-    <div className="whs" data-no-lift>
+    <div className="whs" data-no-lift ref={root}>
       <div className="whs-row whs-top">
         {sel ? (
           <button type="button" className="whs-sel" aria-expanded={pick} onClick={() => setChanging((v) => !v)}>

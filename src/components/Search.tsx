@@ -16,6 +16,7 @@ import GoogleLink from "./who/GoogleLink";
 import PairConnect from "./cast/PairConnect";
 import { warmSides } from "@/lib/pair-hits";
 import { splitPair, splitCandidates } from "@/lib/search-pair";
+import { useSearchLog } from "@/lib/useSearchLog";
 
 type Coll = { id: number; name: string; pop?: number; votes?: number; items: BrowseItem[] };
 
@@ -49,6 +50,7 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   const { actor: who, finding: whoBusy } = useActorFind(qt, !/\s/.test(qt));
 
   useEffect(() => { onActive(term.length >= 2); }, [term, onActive]);
+  useSearchLog("main", { term, ready: state === "error" || (state === "idle" && !!hits), box, fix, error: state === "error" ? error : undefined });
   useEffect(() => { setRecent(readRecent()); }, []);
   // Tapping the Browse tab while already on it clears the query (Tabs fires this).
   useEffect(() => {
