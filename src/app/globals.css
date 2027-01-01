@@ -317,6 +317,13 @@ main:has(> .pending-page) > :not(.pending-page) { display: none; }
 .top-text .know { color: var(--good); }
 .top-poster { flex: none; width: 48px; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; background: var(--chip); display: block; }
 .top-main .avatar { width: 52px; height: 52px; }
+/* Weaker matches: small quiet rows under the real results, two columns when there is room. */
+.weak-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); column-gap: 20px; }
+.weak-row { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 0; text-decoration: none; color: var(--muted); }
+.weak-row .thumb { width: 30px; height: 44px; border-radius: 4px; opacity: .7; }
+.weak-text { min-width: 0; }
+.weak-t { display: block; font-size: 15px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weak-row:hover .weak-t { color: var(--ink); }
 .recent { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
 .recent { flex-wrap: nowrap; }
 .recent > .row-sub { flex: none; }

@@ -659,6 +659,11 @@ test.describe("behaviour (signed in)", () => {
     await page.waitForLoadState("networkidle").catch(() => {});
     await expect(page.locator(".results h2").first()).toHaveText("Top result");
     await expect(page.locator(".pair-answer, .whs")).toHaveCount(0);
+    // Weaker matches are on the page with no button to press, under the top result.
+    await box.fill("the godf");
+    await expect(top).toContainText("The Godfather", { timeout: 30_000 });
+    await expect(page.getByRole("list", { name: "Weaker matches" }).getByRole("link").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /weaker match/ })).toHaveCount(0);
     // Escape clears the box.
     await box.press("Escape");
     await expect(box).toHaveValue("");

@@ -12,7 +12,7 @@ function readShown(box: HTMLElement | null): Shown[] {
     const to = linkId(el.getAttribute("href") ?? "");
     if (seen.has(section + to)) return;
     seen.add(section + to);
-    out.push([section, to, (el.querySelector(".nm, .pc-t")?.textContent ?? el.textContent ?? "").trim().slice(0, 60)]);
+    out.push([section, to, (el.querySelector(".nm, .pc-t, .weak-t")?.textContent ?? el.textContent ?? "").trim().slice(0, 60)]);
   });
   return out;
 }
