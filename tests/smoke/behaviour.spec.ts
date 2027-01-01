@@ -653,6 +653,12 @@ test.describe("behaviour (signed in)", () => {
     await box.fill("nolan");
     await expect(top).toContainText("Christopher Nolan", { timeout: 30_000 });
     await expect(page.getByRole("heading", { name: /Also named nolan/i })).toBeVisible();
+    // A half-typed name: that actor leads, and no "Who's that?" or characters guess is put above them.
+    await box.fill("toni col");
+    await expect(top).toContainText("Toni Collette", { timeout: 30_000 });
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await expect(page.locator(".results h2").first()).toHaveText("Top result");
+    await expect(page.locator(".pair-answer, .whs")).toHaveCount(0);
     // Escape clears the box.
     await box.press("Escape");
     await expect(box).toHaveValue("");
