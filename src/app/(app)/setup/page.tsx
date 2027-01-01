@@ -43,7 +43,7 @@ export default async function Setup() {
         <SettingRow label="Install app"><div className="small muted"><InstallButton /></div></SettingRow>
         <form action={signOut}><button className="srow link" type="submit"><span>Sign out</span><span className="sval"><span className="chev" aria-hidden="true">›</span></span></button></form>
       </div>
-      {usage.mode !== "off" && <p className="muted small">Typecast keeps a usage log to find and fix problems: your searches, the results shown, what you tap there, pages you open, slow loads and errors. It is kept for up to 90 days, and only the person who runs Typecast can read it.</p>}
+      {usage.mode !== "off" && <p className="muted small">Typecast keeps a usage log to find and fix problems: your searches, the results shown, what you tap there, pages you open, how long they take to load, how far you scroll, and errors. It is kept for up to 90 days, and only the person who runs Typecast can read it.</p>}
       <p className="foot">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is provided by JustWatch.</p>
     </div>
   );

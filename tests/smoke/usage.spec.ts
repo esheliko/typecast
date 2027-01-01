@@ -40,6 +40,9 @@ test.describe("usage log", () => {
     expect(sent).toHaveLength(1);
     const ev = sent[0].events;
     expect(ev.filter((e) => e.e === "open")).toHaveLength(1);
+    const pages = ev.filter((e) => e.e === "page");
+    expect(pages[0].p).toBe("/");
+    for (const p of pages) expect(typeof (p.ms ?? p.gave)).toBe("number"); // every page says how long it took, or that it was left first
     const searches = ev.filter((e) => e.e === "search");
     expect(searches).toHaveLength(1);
     expect(searches[0]).toMatchObject({ where: "main", q: "the matrix", taps: [{ to: href.slice(1).split("?")[0], i: 0 }] });
@@ -47,8 +50,17 @@ test.describe("usage log", () => {
     expect((searches[0].shown as string[][])[0][2]).toContain("Matrix");
     expect(await leave(page)).toHaveLength(0); // nothing new: nothing sent
 
+    // Long scrolling before a tap is noted; the title popup above was closed by this page load.
+    await page.goto("/?list=top");
+    await expect(page.locator("ul.grid li a[href^='/title/']").first()).toBeVisible({ timeout: 30_000 });
+    await expect.poll(async () => { await page.mouse.wheel(0, 900); return page.evaluate(() => window.scrollY / innerHeight); }, { timeout: 20_000 }).toBeGreaterThan(3.2);
+    const far = (await leave(page)).flatMap((s) => s.events);
+    expect(far.find((e) => e.e === "scroll")).toMatchObject({ p: "/", to: "left" });
+    const home = far.find((e) => e.e === "page")!;
+    expect(home.ms).toBeGreaterThan(0);
+
     await page.goto("/setup");
-    await expect(page.getByText("Typecast keeps a usage log")).toBeVisible({ timeout: 30_000 }); // everyone is logged, so everyone is told
+    await expect(page.locator("#main").getByText("Typecast keeps a usage log")).toBeVisible({ timeout: 30_000 }); // everyone is logged, so everyone is told (inside #main: while the page streams in, React holds a hidden second copy outside it)
 
     const post = (data: unknown) => page.request.post("/api/usage", { data });
     expect((await post(sent[0])).status()).toBe(204);
