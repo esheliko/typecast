@@ -235,7 +235,6 @@ main:has(> .pending-page) > :not(.pending-page) { display: none; }
 .bz-bar select { min-width: 0; flex: 0 1 auto; padding: 6px 8px; font-size: 14px; border-radius: 999px; }
 .bz-bar .pillsel { display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border-radius: 999px; padding: 0 6px 0 11px; min-width: 0; }
 .bz-bar .pillsel select { border: 0; background: transparent; padding: 6px 2px; font-size: 13px; font-weight: 600; }
-.bz-bar .pillsel:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-fill) 30%, transparent), 0 0 0 2px var(--gold-fill); }
 .bz-bar .pillsel select:focus, .bz-bar .pillsel select:focus-visible { outline: none; box-shadow: none; border-radius: 999px; }
 .pill-i { flex: none; vertical-align: -2px; margin-right: 2px; }
 .bz-bar .pillsel .pill-i { margin: 0; }
@@ -1683,6 +1682,8 @@ a.credit-main { min-height: 44px; }
 .wx-look:focus-visible, .wx-mark:focus-visible { outline-color: var(--focus); }
 .bz-bar .pillsel:focus-within, .bz-bar .sort-flip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* A menu keeps focus after a tap and a pick, and browsers still call that :focus-visible: no ring while the last input was touch (TouchFocus.tsx). */
+html[data-touch] :is(select:focus, .bz-bar .pillsel:focus-within, .upnext-sel:focus-within) { outline: none; box-shadow: none; }
 /* ==== ux:discover ==== */
 /* Title popup: one row of three equal marks, then a quiet "partly watched" and the watch-now button. */
 .mc-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
@@ -1940,6 +1941,7 @@ li.lib-row { content-visibility: auto; contain-intrinsic-size: auto 86px; flex-w
 .upnext-sel select { appearance: none; border: 0; background: transparent; color: var(--ink); font: 500 14px var(--body); padding: 6px 18px 6px 0; min-height: 36px; max-width: 100%; }
 .upnext-sel::after { content: ""; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .upnext-sel:focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+.upnext-sel select:focus { outline: none; box-shadow: none; } /* the pill around it has the ring */
 .collapse-in::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--wash) 60%, transparent) 0, color-mix(in srgb, var(--wash) 60%, transparent) 32px, transparent); height: 64px; }
 @media (max-width: 559px) {
   .upnext-tools .upnext-kind, .upnext-tools .upnext-src { display: none; }
