@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exactTitle, layoutSearch, pickCollections, nameTier, personTier, youKnowFrom, type CollHit, type LibLookup } from "../../src/lib/search-intent";
+import { exactTitle, layoutSearch, pickCollections, nameTier, namesTop, personTier, youKnowFrom, type CollHit, type LibLookup } from "../../src/lib/search-intent";
 import type { SearchHit } from "../../src/lib/types";
 
 // Shapes and numbers copied from live TMDB answers.
@@ -131,4 +131,33 @@ test("a typed year puts the title of that year first, even when the other year i
   assert.equal((layoutSearch("dune", hits).top as { year: string }).year, "2021");
   const old = [T("Dune", 30, 4000, "movie", "1984"), T("Dune", 60, 9000, "movie", "2021")];
   assert.equal((layoutSearch("dune", old, undefined, 1984).top as { year: string }).year, "1984");
+});
+
+test("a half-typed full name leads with that actor, even under the famous cut-off", () => {
+  const l = layoutSearch("Toni col", [P("Toni Collette", 4.8), T("Toni Braxton: From Toni with Love... The Video Collection", 1, 5)]);
+  assert.equal(l.intent, "person");
+  assert.deepEqual(names([l.top!]), ["Toni Collette"]);
+  assert.deepEqual(l.titles, [], "the weak title folds");
+  assert.deepEqual(names([layoutSearch("steve car", [P("Steve Carr", 1.2), P("Steve Carell", 4.8)]).top!]), ["Steve Carell"]);
+  assert.equal(layoutSearch("jesse pin", [P("Jesse Pinner", 0.1), T("X", 1, 9)]).top, null, "an unknown person is not a top result for a half-typed name");
+  const la = layoutSearch("la la", [T("La La Land", 30, 18977), P("La La Anthony", 2.1)]);
+  assert.deepEqual([la.intent, names([la.top!])[0]], ["title", "La La Land"]);
+});
+
+test("votes count: the film everyone has seen beats an unknown namesake that is popular this week", () => {
+  const l = layoutSearch("love act", [T("Love Actually", 54, 3, "tv", "2021"), T("Love Actually", 33, 7885, "movie", "2003")]);
+  assert.equal((l.top as { year: string }).year, "2003");
+  assert.deepEqual(names([layoutSearch("sixth se", [T("Sixth Sense", 24, 19, "tv"), T("The Sixth Sense", 18, 13852)]).top!]), ["The Sixth Sense"]);
+});
+
+test("the people strip is ordered by how known they are", () => {
+  assert.deepEqual(names(layoutSearch("collette", [P("Collette Wolfe", 2.1), P("Toni Collette", 4.8)]).people), ["Toni Collette", "Collette Wolfe"]);
+});
+
+test("namesTop: only when the whole text is the start of a known top result's name", () => {
+  assert.ok(namesTop("Toni col", P("Toni Collette", 4.8)));
+  assert.ok(namesTop("the godf", T("The Godfather", 56, 24314)));
+  assert.ok(!namesTop("walter white", P("Walter White", 0.1)), "the character is meant, not the extra");
+  assert.ok(!namesTop("emmy rossum fiona", P("Emmy Rossum", 6)), "a word is left over for the role");
+  assert.ok(!namesTop("sheldon penny", null));
 });

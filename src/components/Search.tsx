@@ -7,7 +7,7 @@ import QuickMark from "./cast/QuickMark";
 import { useLib } from "./cast/LibState";
 import { KindFilter } from "./KindSeg";
 import { img } from "@/lib/img";
-import { layoutSearch, norm, pickCollections, youKnowFrom, type PersonHit, type TitleHit } from "@/lib/search-intent";
+import { layoutSearch, namesTop, norm, pickCollections, youKnowFrom, type PersonHit, type TitleHit } from "@/lib/search-intent";
 import { parseQuery } from "@/lib/search-query";
 import type { BrowseItem, SearchHit } from "@/lib/types";
 import { ImdbRate } from "@/components/ImdbRate";
@@ -48,7 +48,6 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   const { get } = useLib();
   // "Who's that?" logic too (an actor and a part, a title and a character...): only for several words, and only shown when it says more than the plain results.
   const { actor: who, finding: whoBusy } = useActorFind(qt, !/\s/.test(qt));
-  const showWho = !pairShown && !!who && !who.plain && !!(who.person || who.title || who.people?.length);
 
   useEffect(() => { onActive(term.length >= 2); }, [term, onActive]);
   useSearchLog("main", { term, ready: state === "error" || (state === "idle" && !!hits), box, fix, error: state === "error" ? error : undefined });
@@ -107,6 +106,9 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
     return isTv(lay.top) ? lay.top : lay.titles.find(isTv) ?? lay.folded.find(isTv) ?? null;
   }, [pq.ep, pq.season, lay]);
   const top = epHit ?? lay?.top ?? null;
+  // The text is just the top result's name, whole or half-typed: no guesses above it (docs/features/search.md, "Best match first").
+  const clear = useMemo(() => namesTop(fix ?? qt, top), [fix, qt, top]);
+  const showWho = !pairShown && !clear && !!who && !who.plain && !!(who.person || who.title || who.people?.length);
   const alsoHit = epHit && lay?.top && lay.top !== epHit ? lay.top : lay?.also ?? null;
   const shownColls = useMemo(() => pickCollections(colls, lay, (k) => getRef.current(k)), [colls, lay]);
   // A title already listed in a collection above is not repeated under "More titles" / "Weaker matches".
@@ -124,11 +126,11 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   // No separator, no clear title or person ("sheldon penny", "ted mosby", "nolan harper lucy tim"): maybe characters of one show.
   const charText = useMemo(() => {
     const n = qt.split(/\s+/).length;
-    if (pair || !lay || n < 2 || n > 6 || pq.ep || pq.season || pq.year) return null;
+    if (pair || clear || !lay || n < 2 || n > 6 || pq.ep || pq.season || pq.year) return null;
     // A clear title or person that is most of what was typed ("tom hanks", "tom hanks movies") is the answer; one that is only a part of it ("nolan harper" in "nolan harper lucy tim") is not.
     const named = top ? norm(top.kind === "person" ? top.name : top.title).split(" ").length : 0;
     return named * 2 > n ? null : qt;
-  }, [qt, pq.ep, pq.season, pq.year, pair, lay, top]);
+  }, [qt, pq.ep, pq.season, pq.year, pair, clear, lay, top]);
   const known = useMemo(() => (top?.kind === "person" ? youKnowFrom(top, (k) => getRef.current(k)) : []), [top]);
 
   const links = useCallback(() => Array.from(box.current?.querySelectorAll<HTMLAnchorElement>('a[href^="/title/"]:not([tabindex="-1"]), a[href^="/person/"]') ?? []), []);

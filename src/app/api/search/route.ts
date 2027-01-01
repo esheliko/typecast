@@ -34,12 +34,12 @@ export async function GET(req: NextRequest) {
   } catch (e) { const r = apiError(e, "api/search"); return NextResponse.json(r.body, { status: r.status }); }
 }
 
-/** Closest real title name to a query TMDB found nothing for; `null` when none is within 2 edits. */
+/** Closest real title or person name to a query TMDB found nothing for; `null` when none is within 2 edits. */
 async function fuzzyFix(q: string): Promise<string | null> {
   try {
     const sets = await Promise.all(fuzzyQueries(q).map((v) => tmdb("/search/multi", { query: v, include_adult: "false" }, 6 * 3600).then((d) => d.results ?? []).catch(() => [])));
     const cands = (sets.flat() as { media_type?: string; title?: string; name?: string; popularity?: number }[])
-      .filter((r) => r.media_type === "movie" || r.media_type === "tv").map((r) => ({ name: (r.title ?? r.name) as string, pop: r.popularity }));
+      .filter((r) => r.media_type === "movie" || r.media_type === "tv" || r.media_type === "person").map((r) => ({ name: (r.title ?? r.name) as string, pop: r.popularity }));
     return pickFuzzy(q, cands);
   } catch { return null; }
 }

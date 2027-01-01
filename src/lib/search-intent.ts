@@ -77,13 +77,17 @@ export function layoutSearch(q: string, hits: SearchHit[], lib: LibLookup = () =
   // The best person is the most popular one the query names, not the one with the longest exact match.
   const named = shown.filter((p) => p.tier >= 2).sort((a, b) => b.pop - a.pop || b.tier - a.tier);
   const bestP = named[0];
-  const famous = !!bestP && (bestP.pop >= CUT.famousPerson || (bestP.tier === 4 && tokens >= 2));
-
-  const score = (t: { tier: number; pop: number; h?: TitleHit }) => t.tier * 100 + Math.min(Math.log10(1 + t.pop) * 100, 300) + (year && t.h?.year === String(year) ? 150 : 0);
+  // Votes count next to popularity, so a film millions have seen beats a little-known namesake that is popular this week ("love act").
+  const score = (t: { tier: number; pop: number; votes: number; h?: TitleHit }) => t.tier * 100 + Math.min(Math.log10(1 + t.pop) * 100, 300) + Math.min(Math.log10(1 + t.votes) * 25, 125) + (year && t.h?.year === String(year) ? 150 : 0);
   const big = titles.filter((t) => t.tier >= 3 && (t.pop >= CUT.bigPop || t.votes >= CUT.bigVotes || !!t.mark)).sort((a, b) => score(b) - score(a) || a.i - b.i);
   let bestT = big[0];
   // A title you have marked that matches as well as the best one is the one you mean ("the office" with the UK version on your list).
   if (bestT) bestT = big.find((t) => t.mark && t.tier >= bestT.tier && (!year || t.h.year === String(year))) ?? bestT;
+
+  // Two typed words that start a known actor's name ("toni col", "bryan cr") name that person, even under the famous cut-off (Toni Collette is 4.8),
+  // unless a big title starts that way too ("la la").
+  const started = !!bestP && !bestT && tokens >= 2 && bestP.tier === 3 && bestP.pop >= CUT.notablePerson;
+  const famous = !!bestP && (bestP.pop >= CUT.famousPerson || (bestP.tier === 4 && tokens >= 2) || started);
 
   let intent: Intent = "unclear";
   if (famous && bestT) intent = "mixed"; else if (famous) intent = "person"; else if (bestT) intent = "title";
@@ -97,7 +101,7 @@ export function layoutSearch(q: string, hits: SearchHit[], lib: LibLookup = () =
   }
 
   const used = new Set([top, also]);
-  const rest = shown.filter((p) => !used.has(p.h));
+  const rest = shown.filter((p) => !used.has(p.h)).sort((a, b) => b.pop - a.pop); // best known first: Toni Collette before Collette Wolfe
   let people: PersonHit[];
   if (intent === "person") people = rest.filter((p) => p.tier >= 2).map((p) => p.h).slice(0, CUT.maxPeople);
   else if (intent === "unclear" && !titles.length) people = rest.map((p) => p.h).slice(0, CUT.maxPeople);
@@ -111,6 +115,15 @@ export function layoutSearch(q: string, hits: SearchHit[], lib: LibLookup = () =
   const cap = intent === "person" ? CUT.maxTitlesWithPerson : CUT.maxTitles;
   const good = ordered.filter(keep);
   return { intent, top, also, people, titles: good.slice(0, cap).map((t) => t.h), folded: [...good.slice(cap), ...ordered.filter((t) => !keep(t))].map((t) => t.h) };
+}
+
+/**
+ * The typed text is nothing but the start of the top result's own name ("toni col" for Toni Collette), so no word is left over for a role, a second name or
+ * a character: guesses about those are noise and must not sit above it. A namesake nobody knows ("walter white", the extra) does not count.
+ */
+export function namesTop(q: string, top: SearchHit | null): boolean {
+  if (!top) return false;
+  return top.kind === "person" ? (top.pop ?? 0) >= CUT.notablePerson && personTier(q, top.name) >= 3 : nameTier(q, top.title) >= 3;
 }
 
 /** Titles of a person's known-for list that the user has seen (on the watchlist only does not count, as in the cast list). */
