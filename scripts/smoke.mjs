@@ -28,7 +28,7 @@ if (!base) {
     // Node's fetch ignores HTTPS_PROXY unless told otherwise. Behind a proxy (cloud sessions) every TMDB call then fails ("Cannot reach TMDB"),
     // every page 502s and each test burns its timeouts: a run that takes ~4 min takes 10+. NODE_USE_ENV_PROXY makes the server use the proxy.
     const viaProxy = process.env.HTTPS_PROXY || process.env.https_proxy ? { NODE_USE_ENV_PROXY: "1" } : {};
-    server = run("npx", ["next", "start", "-p", port], viaProxy, "server");
+    server = run("npx", ["next", "start", "-p", port], { USAGE_LOG: "test", ...viaProxy }, "server");
     let ok = false;
     for (let i = 0; i < 60 && !ok; i++) { await new Promise((r) => setTimeout(r, 1000)); ok = await up(); }
     if (!ok) { server.kill(); console.error("smoke: the server did not come up (run `npm run build` first)"); process.exit(1); }

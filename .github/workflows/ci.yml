@@ -30,6 +30,7 @@ jobs:
       SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
       SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
       NEXT_TELEMETRY_DISABLED: '1'
+      USAGE_LOG: test # the browser side of the usage log runs for the smoke user, nothing is stored
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

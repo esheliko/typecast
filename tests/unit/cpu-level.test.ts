@@ -36,6 +36,8 @@ test("what each level turns away", () => {
   assert.equal(blocked("low", "/api/glimpse/infos"), true);
   assert.equal(blocked("low", "/api/franchise/many"), true);
   assert.equal(blocked("low", "/api/franchisee"), false);
+  assert.equal(blocked("lean", "/api/usage"), false);
+  assert.equal(blocked("low", "/api/usage"), true);
   assert.equal(blocked("low", "/api/search"), false);
   assert.equal(blocked("low", "/library"), false);
   assert.equal(blocked("stop", "/library"), true);
