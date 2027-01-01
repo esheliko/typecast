@@ -2,8 +2,8 @@
 
 Why: Eshel asked for it (2027-01-01) so that problems in real use (a good search result nobody notices, a slow screen, an error) can be found without having to be reported.
 
-- **Who:** only the owner's account (`isAdminEmail`). Other people use Typecast; do not widen this without Eshel's yes. Everyone else's browser keeps nothing and sends nothing, and `/api/usage` ignores them.
-- **When:** events wait in the browser's memory and go out in one beacon when the app is left (hidden or closed). Nothing is sent while it is in use, and nothing when there is nothing new. So one small server call per visit.
+- **Who:** every account, new ones included (Eshel, 2027-01-01; it was the owner's only for the first hours). A line at the bottom of Settings tells everyone what is recorded: keep it true when you change what is logged.
+- **When:** events wait in the browser's memory and go out in one beacon when the app is left (hidden or closed). Nothing is sent while it is in use, and nothing when there is nothing new. So one small server call each time the app is left.
 - **Where:** table `usage_log` (migration 0016), one row per send, written by `usage_log_add` with the service-role key. RLS on, no policies: no signed-in user can read it. Kept 90 days and at most 5000 rows, and removed with the account.
 
 | Event | Holds |
@@ -15,7 +15,7 @@ Why: Eshel asked for it (2027-01-01) so that problems in real use (a good search
 | `error` | script errors, and the error screen with its reference |
 
 - A search is written when it is over: text changed, cleared, box gone, app left. Results seen under 1.5 s and not tapped were only typing and are skipped. The list is read from the page (`useSearchLog`), so changing the search layout needs no change here as long as results stay links under an `h2`. Both boxes are covered: the main one and Who's that? (`where: "who"`).
-- **Read it:** `node scripts/usage.mjs` (`--problems`, `--searches`, `--days 30`, `--json`). It is private and the repo is public: never paste its output into a commit, PR, issue or doc.
+- **Read it:** `node scripts/usage.mjs` (`--problems`, `--searches`, `--user <start of email>`, `--days 30`, `--json`). It is private and the repo is public: never paste its output into a commit, PR, issue or doc.
 - `USAGE_LOG=off` (Vercel environment variable, next deploy) stops it. `USAGE_LOG=test` (CI, smoke) makes the browser side run for everyone and stores nothing.
 - CPU: blocked from level "low" on (`cpu-level.ts`), and the browser then does not try.
 - Limits: if the phone kills the app without hiding it first, that visit is lost. A failure of the whole app layout is not logged (the server's own log has it: `scripts/logs.mjs`).

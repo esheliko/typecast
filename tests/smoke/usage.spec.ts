@@ -47,6 +47,9 @@ test.describe("usage log", () => {
     expect((searches[0].shown as string[][])[0][2]).toContain("Matrix");
     expect(await leave(page)).toHaveLength(0); // nothing new: nothing sent
 
+    await page.goto("/setup");
+    await expect(page.getByText("Typecast keeps a usage log")).toBeVisible({ timeout: 30_000 }); // everyone is logged, so everyone is told
+
     const post = (data: unknown) => page.request.post("/api/usage", { data });
     expect((await post(sent[0])).status()).toBe(204);
     expect((await post({ visit: "x", events: 1 })).status()).toBe(400);

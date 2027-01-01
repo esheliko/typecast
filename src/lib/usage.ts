@@ -99,9 +99,7 @@ export function parseSend(text: string): { visit: string; events: UsageEvent[] }
   return ok.length ? { visit, events: ok } : null;
 }
 
-/** Whose use is logged. `USAGE_LOG`: unset = the owner only; "off" = nobody; "test" = everyone's browser collects, nothing is stored (smoke runs). */
-export function usageMode(env: string | undefined, isOwner: boolean): "off" | "test" | "on" {
-  if (env === "off") return "off";
-  if (env === "test") return "test";
-  return isOwner ? "on" : "off";
+/** Every signed-in account is logged (Settings says so). `USAGE_LOG`: "off" = nobody; "test" = everyone's browser collects, nothing is stored (smoke runs). */
+export function usageMode(env: string | undefined): "off" | "test" | "on" {
+  return env === "off" || env === "test" ? env : "on";
 }
