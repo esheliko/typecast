@@ -321,6 +321,31 @@ test.describe("behaviour (signed in)", () => {
     }
   });
 
+  // Losing your place: "Episodes" goes to your next episode (Breaking Bad is seeded at S2 E3, so S2 E4), not to episode 1, when it is below the first screen (a short window here).
+  test("Episodes jump lands on your next episode", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.goto("/title/tv/1396");
+    const next = page.locator("[data-place]").filter({ hasText: "Up next" });
+    await expect(next).toHaveCount(1, { timeout: 30_000 });
+    await expect(next).not.toBeInViewport();
+    await page.locator(".jump-nav").getByRole("button", { name: "Episodes" }).click();
+    await expect(next).toBeInViewport({ timeout: 10_000 });
+  });
+
+  // A scroll position belongs to the list it was made in: deep in Top rated, then Library and back, opens the home list at its own place (the top), not deep inside it.
+  test("another list's scroll position is not used for the home list", async ({ page }) => {
+    await page.goto("/?list=top");
+    await expect(page.locator("ul.grid li a[href^='/title/']").first()).toBeVisible({ timeout: 30_000 });
+    await expect.poll(async () => { await page.mouse.wheel(0, 600); return page.evaluate(() => window.scrollY); }, { timeout: 15_000 }).toBeGreaterThan(600);
+    const tab = (name: string) => page.locator("nav[aria-label='Sections']:visible").getByRole("link", { name }).click();
+    await tab("Library");
+    await expect(page.getByRole("heading", { name: "Library", exact: true })).toBeVisible({ timeout: 30_000 });
+    await tab("Browse");
+    await expect(page.locator("ul.grid li a[href^='/title/']").first()).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(1000); // the old restore ran within a few frames of the grid being tall enough
+    expect(await page.evaluate(() => window.scrollY)).toBeLessThan(100);
+  });
+
   test("popup trail: shows from the 3rd step on, on one line, and a crumb jumps back", async ({ page }) => {
     await page.goto("/");
     const first = page.locator(".pc a.pc-link:visible").first();
