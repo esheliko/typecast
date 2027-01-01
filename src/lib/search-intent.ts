@@ -16,7 +16,7 @@ export const CUT = {
   famousPerson: 5, notablePerson: 2, minPerson: 1,
   /** A title is big at this popularity or vote count, and only if its name starts with the query. */
   bigPop: 10, bigVotes: 5000,
-  /** A title with fewer votes AND lower popularity is weak and folds under "More". */
+  /** A title with fewer votes AND lower popularity is weak and goes under "Weaker matches". */
   weakVotes: 5, weakPop: 5,
   maxTitles: 12, maxTitlesWithPerson: 6, maxPeople: 6,
 };
@@ -60,7 +60,7 @@ export interface Layout {
   /** People for the strip below ("Also named …" when a person leads). */
   people: PersonHit[];
   titles: TitleHit[];
-  /** Weaker title matches, behind a "more" button. */
+  /** Weaker title matches, shown last as small quiet rows. */
   folded: TitleHit[];
 }
 

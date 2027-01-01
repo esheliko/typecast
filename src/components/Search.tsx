@@ -1,7 +1,7 @@
 "use client";
 import { PersonLink, TitleLink } from "./Modal";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Avatar } from "./ui";
+import { Avatar, Thumb } from "./ui";
 import { Poster } from "./cast/Browse";
 import QuickMark from "./cast/QuickMark";
 import { useLib } from "./cast/LibState";
@@ -20,6 +20,7 @@ import { useSearchLog } from "@/lib/useSearchLog";
 
 type Coll = { id: number; name: string; pop?: number; votes?: number; items: BrowseItem[] };
 
+const WEAK = "Weaker matches";
 const QUERY = "tc:search-query";
 const LAUNCH_QUERY = "tc:launch-query", LAUNCH_FOCUS = "tc:launch-focus"; // written by public/launch.html
 const RECENT = "tc:recent-searches";
@@ -37,7 +38,6 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
   const [error, setError] = useState("");
   const [focused, setFocused] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
-  const [showFolded, setShowFolded] = useState(false);
   const [pairShown, setPairShown] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -83,7 +83,7 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
         const r = await fetch(`/api/search?q=${encodeURIComponent(term)}${exact ? "&exact=1" : ""}`, { signal: ctl.signal });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error ?? "Search failed.");
-        setHits(j.hits); setColls(j.collections ?? []); setFix(j.didYouMean ?? null); setShowFolded(false); setState("idle");
+        setHits(j.hits); setColls(j.collections ?? []); setFix(j.didYouMean ?? null); setState("idle");
       } catch (e) { if ((e as Error).name !== "AbortError") { setError((e as Error).message); setState("error"); } }
     }, 250);
     return () => { clearTimeout(t); ctl.abort(); };
@@ -226,22 +226,43 @@ export default function Search({ onActive }: { onActive: (on: boolean) => void }
                   <PeopleStrip people={people} />
                 </>
               )}
-              {dedup && dedup.titles.length > 0 && (
+              {dedup && dedup.titles.length + dedup.folded.length > 0 && (
                 <>
-                  <h2>{top ? "More titles" : "Films and series"}</h2>
-                  <KindFilter items={dedup!.titles}>{(shown) => <ul className="grid">{shown.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}</KindFilter>
+                  <h2>{!dedup.titles.length ? WEAK : top ? "More titles" : "Films and series"}</h2>
+                  {/* One Films / Series switch for both lists. */}
+                  <KindFilter items={[...dedup.titles, ...dedup.folded]}>{(shown) => {
+                    const weak = new Set(dedup.folded), good = shown.filter((h) => !weak.has(h)), rest = shown.filter((h) => weak.has(h));
+                    return (
+                      <>
+                        {good.length > 0 && <ul className="grid">{good.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}
+                        {rest.length > 0 && dedup.titles.length > 0 && <h2>{WEAK}</h2>}
+                        {rest.length > 0 && <WeakList items={rest} />}
+                      </>
+                    );
+                  }}</KindFilter>
                 </>
-              )}
-              {dedup && dedup.folded.length > 0 && (
-                showFolded
-                  ? <><h2>Weaker matches</h2><KindFilter items={dedup!.folded}>{(shown) => <ul className="grid">{shown.map((h) => <li key={h.key}><Poster it={h} /></li>)}</ul>}</KindFilter></>
-                  : <div className="center" style={{ marginTop: 16 }}><button type="button" className="btn" onClick={() => setShowFolded(true)}>{dedup!.folded.length} weaker {dedup!.folded.length === 1 ? "match" : "matches"}</button></div>
               )}
             </div>
           )}
         </div>
       )}
     </>
+  );
+}
+
+/** Weaker matches: always shown, last, as small quiet rows, so a real match never looks like one of them. No marks, rating or other request per row: a tap opens the title. */
+function WeakList({ items }: { items: TitleHit[] }) {
+  return (
+    <ul className="weak-list" aria-label={WEAK}>
+      {items.map((h) => (
+        <li key={h.key}>
+          <TitleLink k={h.key} it={h} className="weak-row">
+            <Thumb path={h.poster} />
+            <span className="weak-text"><span className="weak-t">{h.title}</span><span className="row-sub">{[h.type === "tv" ? "Series" : "Film", h.year || "TBA"].join(" · ")}</span></span>
+          </TitleLink>
+        </li>
+      ))}
+    </ul>
   );
 }
 
