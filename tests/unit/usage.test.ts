@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fit, linkId, LOOK_MS, MAX_BYTES, MAX_EVENTS, parseSend, requestEvent, searchTrack, usageMode, type Results, type UsageEvent } from "../../src/lib/usage";
+import { fit, linkId, LOOK_MS, MAX_BYTES, MAX_EVENTS, parseSend, requestEvent, scrollTrack, searchTrack, usageMode, type Results, type UsageEvent } from "../../src/lib/usage";
 
 const res = (q: string, over: Partial<Results> = {}): Results => ({ q, ms: 300, list: [["Top result", "person/3051", "Toni Collette"], ["More titles", "title/movie/1", "Toni"]], ...over });
 const track = () => { const out: UsageEvent[] = []; return { out, t: searchTrack("main", (e) => out.push(e)) }; };
@@ -85,3 +85,16 @@ test("everyone is logged, unless switched off or in a smoke run", () => {
 });
 
 test("link ids", () => { assert.equal(linkId("/title/movie/603?s=1#x"), "title/movie/603"); });
+
+test("scrolling: long or back-and-forth before a tap is logged, short or the app's own is not", () => {
+  const out: UsageEvent[] = [], t = scrollTrack((e) => out.push(e)), el = {};
+  const go = (ys: number[], user = true) => ys.forEach((y, i) => t.move(el, y * 800, 800, user, 1000 + i * 100));
+  go([0, 1, 2]); t.stop("/", "link");                       // two screens: normal
+  go([2, 9], false); t.stop("/", "link");                   // the app jumped
+  assert.equal(out.length, 0);
+  go([9, 10, 11, 12.5]); t.stop("/library", "link");
+  assert.deepEqual(out[0], { t: 1100, e: "scroll", p: "/library", n: 3.5, turns: 0, ms: 200, to: "link" });
+  go([12.5, 13, 12.9, 13.2, 12.5, 13.2]); t.stop("/x", "left"); // a small wobble is no turn, the two real ones are
+  assert.deepEqual([out[1].turns, out[1].to], [2, "left"]);
+  t.stop("/x", "left"); assert.equal(out.length, 2);
+});
