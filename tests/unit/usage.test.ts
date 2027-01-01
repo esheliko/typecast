@@ -77,12 +77,11 @@ test("the server takes only a well-formed send, cut to size", () => {
   assert.deepEqual(ok.events[0].shown, [["s", "to", "name"]]);
 });
 
-test("only the owner is logged, unless switched off or in a smoke run", () => {
-  assert.equal(usageMode(undefined, true), "on");
-  assert.equal(usageMode(undefined, false), "off");
-  assert.equal(usageMode("off", true), "off");
-  assert.equal(usageMode("test", false), "test");
-  assert.equal(usageMode("all", false), "off");
+test("everyone is logged, unless switched off or in a smoke run", () => {
+  assert.equal(usageMode(undefined), "on");
+  assert.equal(usageMode(""), "on");
+  assert.equal(usageMode("off"), "off");
+  assert.equal(usageMode("test"), "test");
 });
 
 test("link ids", () => { assert.equal(linkId("/title/movie/603?s=1#x"), "title/movie/603"); });

@@ -7,7 +7,7 @@ import { requestEvent } from "@/lib/usage";
 const MAX_REQUESTS = 40; // slow or failed requests kept per visit: a bad connection must not push everything else out
 let opened = false;
 
-/** Usage log (docs/features/usage-log.md): how the app opened, pages, slow or failed requests, errors. Renders nothing; `on` is false for accounts that are not logged. */
+/** Usage log (docs/features/usage-log.md): how the app opened, pages, slow or failed requests, errors. Renders nothing; `on` is false when the log is switched off. */
 export default function UsageLog({ on }: { on: boolean }) {
   const path = usePathname();
   useEffect(() => { setUsage(on); return () => { sendUse(); setUsage(null); }; }, [on]);

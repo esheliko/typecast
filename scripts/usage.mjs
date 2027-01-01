@@ -4,6 +4,7 @@
 //   node scripts/usage.mjs --days 30
 //   node scripts/usage.mjs --searches      searches only
 //   node scripts/usage.mjs --problems      only searches with no tap, slow or failed requests, errors
+//   node scripts/usage.mjs --user dana     one account (start of its email)
 //   node scripts/usage.mjs --json          raw rows
 // Access: the Supabase Management API, like scripts/migrate.mjs (SUPABASE_ACCESS_TOKEN, or the proxy in Claude sessions).
 import { spawnSync } from 'node:child_process';
@@ -12,12 +13,13 @@ import { apiError, projectRef } from './migrate-lib.mjs';
 const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
 const days = Math.min(90, Math.max(1, Number(argv[argv.indexOf('--days') + 1]) || 7));
+const who = has('--user') ? String(argv[argv.indexOf('--user') + 1] ?? '').toLowerCase().replace(/[^a-z0-9@._+-]/g, '') : '';
 const ref = projectRef(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
 const token = process.env.SUPABASE_ACCESS_TOKEN || (process.env.HTTPS_PROXY ? 'dummy' : '');
 if (!ref || !token) { console.error('Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_ACCESS_TOKEN'); process.exit(2); }
 
 // curl, not fetch: Node's fetch ignores the proxy used in Claude sessions. The token goes in through stdin, never argv.
-const query = `select id, at, visit, device, build, events from public.usage_log where at > now() - interval '${days} days' order by id desc limit 500`;
+const query = `select l.id, l.at, split_part(u.email, '@', 1) as who, l.visit, l.device, l.build, l.events from public.usage_log l join auth.users u on u.id = l.user_id where l.at > now() - interval '${days} days'${who ? ` and starts_with(lower(u.email), '${who}')` : ''} order by l.id desc limit 500`;
 const cfg = [`header = "Authorization: Bearer ${token}"`, 'header = "Content-Type: application/json"', `data-binary = ${JSON.stringify(JSON.stringify({ query }))}`].join('\n');
 const r = spawnSync('curl', ['-sS', '--max-time', '30', '-X', 'POST', '-K', '-', '-w', '\n%{http_code}', `https://api.supabase.com/v1/projects/${ref}/database/query`], { input: cfg, encoding: 'utf8', maxBuffer: 64e6 });
 if (r.status !== 0) { console.error('curl failed:', String(r.stderr).slice(0, 200)); process.exit(1); }
@@ -49,7 +51,7 @@ for (const row of rows) {
   if (!ev.length) continue;
   n++;
   const dev = /iPhone|iPad|Android|Mac|Windows|Linux/.exec(row.device ?? '')?.[0] ?? '?';
-  console.log(`\n${il(row.at, day)} IL · ${dev} · visit ${row.visit}${row.build ? ` · build ${row.build}` : ''}`);
+  console.log(`\n${il(row.at, day)} IL · ${row.who} · ${dev} · visit ${row.visit}${row.build ? ` · build ${row.build}` : ''}`);
   for (const e of ev) console.log(`  ${il(e.t)}  ${line(e)}`);
 }
 if (!n) console.log(`Nothing logged in the last ${days} days${has('--problems') || has('--searches') ? ' for this filter' : ''}.`);
