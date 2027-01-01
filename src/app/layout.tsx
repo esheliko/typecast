@@ -4,6 +4,7 @@ import ActionSkew from "@/components/ActionSkew";
 import KeyboardAware from "@/components/KeyboardAware";
 import PullToRefresh from "@/components/PullToRefresh";
 import SwRegister from "@/components/SwRegister";
+import TouchFocus from "@/components/TouchFocus";
 import { THEME_INIT } from "@/lib/theme";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ActionSkew />
         <KeyboardAware />
         <PullToRefresh />
+        <TouchFocus />
       </body>
     </html>
   );
