@@ -1,6 +1,6 @@
 "use client";
 import { smooth } from "@/lib/motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { setWatchedUpTo } from "@/app/actions";
 import { CreditRow } from "./CreditRow";
@@ -111,6 +111,33 @@ export default function Episodes({ item, seasons, progress, status, today, ended
     return () => window.removeEventListener("tc:episode", on);
   }, [jump]);
 
+  // "Episodes" (JumpNav): to your own place when it is further down than the first screen of the list, else to the top of the list.
+  // Asked while the season still loads: to the top now, and on to your place once the rows are there.
+  const toPlace = useRef(false);
+  const goToPlace = useCallback(() => {
+    const box = root.current, row = box?.querySelector<HTMLElement>("[data-place]");
+    const far = !!box && !!row && row.getBoundingClientRect().bottom - box.getBoundingClientRect().top > window.innerHeight * 0.75;
+    (far ? row : box)?.scrollIntoView({ behavior: smooth(), block: far ? "center" : "start" });
+  }, []);
+  useEffect(() => {
+    const on = () => { toPlace.current = !data; goToPlace(); };
+    window.addEventListener("tc:episodes", on);
+    return () => window.removeEventListener("tc:episodes", on);
+  }, [data, goToPlace]);
+  useEffect(() => {
+    if (!data || !toPlace.current) return;
+    toPlace.current = false;
+    requestAnimationFrame(goToPlace);
+  }, [data, goToPlace]);
+  // The season on screen always has its button in view: a long series opened on season 7 showed S1 to S6. Only the strip moves, never the page.
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = strip.current, chip = el?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!el || !chip) return;
+    const a = el.getBoundingClientRect(), b = chip.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) el.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+  }, [s]);
+
   /** Moves your progress to `to` (null clears it), on screen at once; puts it back if the save fails. */
   async function moveTo(to: P, offerUndo = true): Promise<boolean> {
     const before = p, beforeSt = st;
@@ -152,6 +179,8 @@ export default function Episodes({ item, seasons, progress, status, today, ended
   const done = p ? p.e >= (seasons.find((x) => x.n === p.s)?.eps ?? Infinity) : false;
   const nextSeason = p ? seasons.find((x) => x.n > p.s)?.n : undefined;
   const next = !p || !eps.length ? null : s === p.s ? nextAfter(eps, p) : done && s === nextSeason ? eps[0] : null;
+  // Your place in this list: the next episode, or the last one you saw when a running series has no next one yet.
+  const place = next ?? (caughtUp && p?.s === s ? p : null);
   const seasonInfo = seasons.find((x) => x.n === s);
   const airedCount = eps.filter((x) => aired(x, today)).length;
   const lastAiredHere = [...eps].reverse().find((x) => aired(x, today)) ?? null;
@@ -163,7 +192,7 @@ export default function Episodes({ item, seasons, progress, status, today, ended
     <section ref={root} className="eps" id="episodes" aria-label="Episodes">
       <h2>Episodes</h2>
       {list.length > 1 && (
-        <div className="ep-seasons" role="group" aria-label="Season">
+        <div ref={strip} className="ep-seasons" role="group" aria-label="Season">
           {list.map((x) => (
             <button key={x.n} type="button" className="chip" aria-pressed={x.n === s} onClick={() => { setOpen(null); setS(x.n); }}>
               {x.n === 0 ? "Specials" : `S${x.n}`}{p && x.n > 0 && (p.s > x.n || (p.s === x.n && done)) ? " ✓" : ""}
@@ -220,7 +249,7 @@ export default function Episodes({ item, seasons, progress, status, today, ended
             const isOpen = open === x.e, seen = upTo(x, p), out = aired(x, today), isNext = next?.s === x.s && next?.e === x.e;
             const sub = [out ? fmtDate(x.air, true) : x.air ? `${fmtDate(x.air, true)} · ${untilLabel(x.air, today)}` : "No date yet", x.runtime ? `${x.runtime} min` : "", imdbEps[x.e] ? `IMDb ${imdbEps[x.e].toFixed(1)}` : ""].filter(Boolean).join(" · ");
             return (
-              <li key={x.e} data-ep={x.e} className={`ep${seen ? " ep-seen" : ""}${out ? "" : " ep-soon"}${isOpen ? " ep-open" : ""}`}>
+              <li key={x.e} data-ep={x.e} data-place={place?.s === x.s && place?.e === x.e ? "" : undefined} className={`ep${seen ? " ep-seen" : ""}${out ? "" : " ep-soon"}${isOpen ? " ep-open" : ""}`}>
                 <button type="button" className="ep-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : x.e)}>
                   <span className="ep-n">{x.e}</span>
                   <span className="ep-main">

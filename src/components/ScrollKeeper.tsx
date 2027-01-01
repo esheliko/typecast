@@ -1,13 +1,16 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { scrollKey } from "@/lib/scroll-key";
 
 const KEY = "tc:scroll";
 const read = (): Record<string, number> => { try { return JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const write = (m: Record<string, number>) => { try { sessionStorage.setItem(KEY, JSON.stringify(m)); } catch { /* storage blocked */ } };
 
+const here = () => scrollKey(location.pathname, location.search);
+
 /**
- * Remembers how far each page was scrolled and puts you back there when you return to it (from another tab, or Back),
+ * Remembers how far each page (and each list on it, `scrollKey`) was scrolled and puts you back there when you return to it (from another tab, or Back),
  * instead of the top. The position is saved when you tap any link (before the new page resets the scroll) and while
  * scrolling; restoring waits for the page to be tall enough, since content streams in behind skeletons.
  * Title popups are skipped: they sit over the page and never move it.
@@ -20,7 +23,7 @@ export default function ScrollKeeper() {
       if (location.pathname.startsWith("/title")) return;
       if (!always && window.scrollY <= 0) return;
       const m = read();
-      m[location.pathname] = Math.round(window.scrollY);
+      m[here()] = Math.round(window.scrollY);
       write(m);
     };
     let raf = 0;
@@ -38,7 +41,7 @@ export default function ScrollKeeper() {
 
   useEffect(() => {
     if (path.startsWith("/title")) return;
-    const target = read()[path];
+    const target = read()[here()];
     if (!target) return;
     let stop = false;
     const t0 = performance.now();
