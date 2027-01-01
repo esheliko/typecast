@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
   const sent = parseSend(await req.text());
   if (!sent) return new Response(null, { status: 400 });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (mode === "test") console.log(`[usage] test: ${sent.events.length} events`);
   if (mode === "test" || !url || !key) return new Response(null, { status: 204 });
   try {
     const r = await fetch(`${url}/rest/v1/rpc/usage_log_add`, {

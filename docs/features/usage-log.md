@@ -18,6 +18,7 @@ Why: Eshel asked for it (2027-01-01) so that problems in real use (a good search
 - **Read it:** `node scripts/usage.mjs` (`--problems`, `--searches`, `--user <start of email>`, `--days 30`, `--json`). It is private and the repo is public: never paste its output into a commit, PR, issue or doc.
 - `USAGE_LOG=off` (Vercel environment variable, next deploy) stops it. `USAGE_LOG=test` (CI, smoke) makes the browser side run for everyone and stores nothing.
 - CPU: blocked from level "low" on (`cpu-level.ts`), and the browser then does not try.
-- Limits: if the phone kills the app without hiding it first, that visit is lost. A failure of the whole app layout is not logged (the server's own log has it: `scripts/logs.mjs`).
+- The service worker (`public/sw.js`) routes `/api/usage` straight to the network: a send made while a page is replaced (a reload) is otherwise dropped on its way through the worker (0 of 6 arrived on production, 2027-01-01; 6 of 6 without the worker). Leaving or closing the app was never affected. Playwright cannot see such a send, so check it in the server log (`USAGE_LOG=test` prints one line per send).
+- Limits: in Safari, which has no such routes, a reload may still lose its batch. If the phone kills the app without hiding it first, that visit is lost. A failure of the whole app layout is not logged (the server's own log has it: `scripts/logs.mjs`).
 
 Code: `src/lib/usage.ts` (pure, unit tested), `usage-client.ts`, `useSearchLog.ts`, `usage-server.ts`, `components/UsageLog.tsx`, `api/usage`. Smoke: `tests/smoke/usage.spec.ts`.
