@@ -14,12 +14,14 @@ import { LibItemsProvider } from "@/components/LibItems";
 import { getLibrary } from "@/lib/library";
 import { packMark } from "@/lib/marks";
 import { PageLineProvider } from "@/components/PageLine";
+import UsageLog from "@/components/UsageLog";
+import { usageFor } from "@/lib/usage-server";
 import { WatchProvider, WatchingLink, WatchingPending } from "@/components/Watching";
 import { parseWatch, WATCH_COOKIE } from "@/lib/watching";
 
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   // Marks are decoration: if the database blips, the shell and the page's own error handling should still work.
-  const [libOrNull, jar] = await Promise.all([getLibrary().catch(() => null), cookies()]);
+  const [libOrNull, jar, logged] = await Promise.all([getLibrary().catch(() => null), cookies(), usageFor().then((u) => u.mode !== "off").catch(() => false)]);
   const lib = libOrNull ?? [];
   const watch = parseWatch(jar.get(WATCH_COOKIE)?.value);
   // GlimpseProvider wraps LibProvider: the franchise sheet (rendered by LibProvider) has glimpse buttons too.
@@ -36,6 +38,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
       <Suspense fallback={null}><BgTracker /></Suspense>
       <ScrollKeeper />
       <RecheckOnce />
+      <UsageLog on={logged} />
       <a className="skip" href="#main">Skip to content</a>
       <header className="top"><div className="top-in">
         <div className="logo"><span className="mark" aria-hidden="true" />Typecast</div>

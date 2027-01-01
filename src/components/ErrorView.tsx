@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { logUse } from "@/lib/usage-client";
 
 /** Friendly failure screen shared by the error boundaries: retries on its own (a deploy or a blip usually clears in seconds), with a manual button. */
 export default function ErrorView({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const tries = useRef(0);
-  useEffect(() => { console.error(error); }, [error]);
+  useEffect(() => { console.error(error); logUse("error", { msg: error.message, digest: error.digest, screen: 1, p: location.pathname }); }, [error]);
   useEffect(() => {
     if (tries.current >= 3) return;
     const t = setTimeout(() => {
