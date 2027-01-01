@@ -3,7 +3,7 @@ import { fit, MAX_EVENTS, type UsageEvent } from "./usage";
 
 /**
  * Usage log, browser side: events wait in memory and go out in one beacon when the app is left. Nothing is sent while the app is in use.
- * Until `setUsage` says whether this account is logged, events are only held; when it is not, they are dropped and nothing is kept.
+ * Until `setUsage` says whether the log is on, events are only held; when it is off, they are dropped and nothing is kept.
  */
 let on: boolean | null = null;
 let events: UsageEvent[] = [];

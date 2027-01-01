@@ -15,11 +15,12 @@ import { cpuLevel, cpuTotals } from "@/lib/cpu-budget";
 import CalendarFeed from "@/components/CalendarFeed";
 import { getCalendarToken, getProfile } from "@/lib/library";
 import { supabaseServer } from "@/lib/supabase/server";
+import { usageFor } from "@/lib/usage-server";
 
 export const metadata = { title: "Settings" };
 
 export default async function Setup() {
-  const [profile, { data }, cal] = await Promise.all([getProfile(), supabaseServer().then((sb) => sb.auth.getClaims()), getCalendarToken()]);
+  const [profile, { data }, cal, usage] = await Promise.all([getProfile(), supabaseServer().then((sb) => sb.auth.getClaims()), getCalendarToken(), usageFor()]);
   const admin = isAdminEmail(data?.claims?.email as string | undefined);
   return (
     <div className="page">
@@ -42,6 +43,7 @@ export default async function Setup() {
         <SettingRow label="Install app"><div className="small muted"><InstallButton /></div></SettingRow>
         <form action={signOut}><button className="srow link" type="submit"><span>Sign out</span><span className="sval"><span className="chev" aria-hidden="true">›</span></span></button></form>
       </div>
+      {usage.mode !== "off" && <p className="muted small">Typecast keeps a usage log to find and fix problems: your searches, the results shown, what you tap there, pages you open, slow loads and errors. It is kept for up to 90 days, and only the person who runs Typecast can read it.</p>}
       <p className="foot">This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is provided by JustWatch.</p>
     </div>
   );

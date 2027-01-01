@@ -1,5 +1,4 @@
 import { cache } from "react";
-import { isAdminEmail } from "./admin-email";
 import { supabaseServer } from "./supabase/server";
 import { usageMode } from "./usage";
 
@@ -7,5 +6,5 @@ import { usageMode } from "./usage";
 export const usageFor = cache(async () => {
   const { data } = await (await supabaseServer()).auth.getClaims();
   const uid = (data?.claims?.sub as string | undefined) ?? null;
-  return { uid, mode: uid ? usageMode(process.env.USAGE_LOG, isAdminEmail(data?.claims?.email as string | undefined)) : ("off" as const) };
+  return { uid, mode: uid ? usageMode(process.env.USAGE_LOG) : ("off" as const) };
 });
