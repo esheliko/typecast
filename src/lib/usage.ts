@@ -71,6 +71,37 @@ export function searchTrack(where: string, emit: (ev: UsageEvent) => void) {
 }
 export type SearchTrack = ReturnType<typeof searchTrack>;
 
+export const FAR = 3;             // screens scrolled before a tap that count as looking for something
+const TURN = 0.25;                // a move back of this much of a screen is a change of direction, less is a finger settling
+
+/**
+ * Follows the scrolling between two taps (docs/features/usage-log.md): how many screens, and how often the direction changed. Written only when it was
+ * long (`FAR` screens, or back and forth): that is where someone may be looking for a spot. Only scrolling by the person counts (`user`), not the app's own jumps.
+ */
+export function scrollTrack(emit: (ev: UsageEvent) => void) {
+  const tops = new WeakMap<object, number>(); // where each scrolling box was; a box not seen before starts at its top
+  let sum = 0, turns = 0, dir = 0, back = 0, from = 0, last = 0;
+  const reset = () => { sum = 0; turns = 0; dir = 0; back = 0; };
+  return {
+    move(el: object, y: number, screen: number, user: boolean, now: number) {
+      const d = screen > 0 ? (y - (tops.get(el) ?? 0)) / screen : 0;
+      tops.set(el, y);
+      if (!user || !d) return;
+      if (!sum) from = now;
+      last = now; sum += Math.abs(d);
+      if (!dir) dir = Math.sign(d);
+      if (Math.sign(d) === dir) { back = 0; return; }
+      back += Math.abs(d);
+      if (back >= TURN) { turns++; dir = -dir; back = 0; }
+    },
+    /** A tap, another page, or the app was left. `to` says which. */
+    stop(p: string, to: string) {
+      if (sum >= FAR || (turns >= 2 && sum >= FAR / 2)) emit({ t: from, e: "scroll", p, n: Math.round(sum * 10) / 10, turns, ms: last - from, to });
+      reset();
+    },
+  };
+}
+
 /** Newest events that fit one send. */
 export function fit(events: UsageEvent[]): UsageEvent[] {
   let out = events.slice(-MAX_EVENTS);

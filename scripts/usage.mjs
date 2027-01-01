@@ -3,7 +3,7 @@
 //   node scripts/usage.mjs                 the last 7 days
 //   node scripts/usage.mjs --days 30
 //   node scripts/usage.mjs --searches      searches only
-//   node scripts/usage.mjs --problems      only searches with no tap, slow or failed requests, errors
+//   node scripts/usage.mjs --problems      only searches with no tap, slow pages or requests, failures, long scrolling, errors
 //   node scripts/usage.mjs --user dana     one account (start of its email)
 //   node scripts/usage.mjs --json          raw rows
 // Access: the Supabase Management API, like scripts/migrate.mjs (SUPABASE_ACCESS_TOKEN, or the proxy in Claude sessions).
@@ -38,13 +38,14 @@ const line = (e) => {
     return `search "${e.q}"${e.in ? ` in ${e.in}` : ''}${e.where === 'who' ? ' (Who\'s that?)' : ''}: ${e.ms} ms, ${e.n} results${e.fix ? `, corrected to "${e.fix}"` : ''}${e.err ? `, ERROR ${e.err}` : ''}; ${taps.length ? `tapped ${taps.join(', ')}` : `NO TAP (${e.end} after ${Math.round(e.stay / 1000)} s)`}${shown ? `\n             ${shown}` : ''}`;
   }
   if (e.e === 'open') return `opened: server ${e.first} ms, first paint ${e.paint ?? '?'} ms, loaded ${e.load} ms (${e.how}${e.app ? ', installed app' : ''}, ${e.w}x${e.h})`;
-  if (e.e === 'page') return `page ${e.p}`;
+  if (e.e === 'page') return `page ${e.p}${e.gave != null ? `: LEFT BEFORE READY after ${e.gave} ms` : e.ms != null ? `: ready ${e.ms} ms${e.pics != null ? `, pictures ${e.pics} ms` : ''}` : ''}`;
+  if (e.e === 'scroll') return `SCROLLED ${e.n} screens on ${e.p} in ${Math.round(e.ms / 1000)} s, ${e.turns} turns, then ${e.to}`;
   if (e.e === 'slow') return `SLOW ${e.p}: ${e.ms} ms`;
   if (e.e === 'fail') return `FAILED ${e.p}: ${e.s} after ${e.ms} ms`;
   if (e.e === 'error') return `ERROR ${e.msg}${e.digest ? ` (reference ${e.digest})` : ''}${e.at ? ` at ${e.at}` : ''} on ${e.p}`;
   return JSON.stringify(e);
 };
-const keep = (e) => (has('--problems') ? ['slow', 'fail', 'error'].includes(e.e) || (e.e === 'search' && !list(e.taps).length && !e.again) : has('--searches') ? e.e === 'search' : true);
+const keep = (e) => (has('--problems') ? ['slow', 'fail', 'error', 'scroll'].includes(e.e) || (e.e === 'page' && (e.ms >= 2500 || e.gave >= 1000)) || (e.e === 'search' && !list(e.taps).length && !e.again) : has('--searches') ? e.e === 'search' : true);
 let n = 0;
 for (const row of rows) {
   const ev = list(row.events).filter(keep).sort((a, b) => a.t - b.t);
