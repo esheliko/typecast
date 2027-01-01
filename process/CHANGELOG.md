@@ -2,6 +2,13 @@
 
 Every change to a rule, instruction, hook, CI or deploy mechanism gets an entry here (newest first) with an expected effect and a review-by date, so a change is judged by what happened, not by feel. Format and workflow: `.claude/skills/process/SKILL.md`. Checked by `tests/unit/process-changelog.test.ts`.
 
+## 2027-01-01 · — · Lessons are curated inside the daily retro, from the merged PRs
+What: `process/improvement-log.md` merges "curate after each thread" into the 21:00 IST daily retro; the work list is the PRs merged since the last row, and the curation PR must be confirmed merged.
+Why: curation after every thread depended on someone remembering; it lapsed for 26 days (#228), then lagged again.
+Expected effect: no merged task is missing a row for more than a day; at most one curation PR a day.
+Review by: 2027-01-15
+Status: pending
+
 ## 2026-12-05 · — · Learning loop: LESSONS.md, task retros, improvement log
 What: curated `LESSONS.md` (max 10, each with why + date) printed by the session-start hook; rule `learn` (read it first, end every task with a Retro, also in the PR template); `process/improvement-log.md` with the curation loop and one row per task; `tests/unit/lessons.test.ts` keeps both in shape; old `process/lessons.md` renamed `process/history.md`.
 Why: owner decision: mistakes must reach every session, not one session's memory, and we must see whether we improve.
