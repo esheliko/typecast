@@ -1,3 +1,4 @@
+import { shareCalls } from "./shared-call";
 import { unstable_cache } from "next/cache";
 import { fandomNote, introFromHtml, pickFandomPage } from "./glimpse-info";
 import { pageIsSeason, parseGalleryCaptions, parseWikiCameos, parseWikiCast, type WikiCastEntry } from "./wiki-cast";
@@ -14,7 +15,7 @@ export interface FandomNote { text: string; label: string; url: string }
 
 const cached = <A extends unknown[], R>(fn: (...a: A) => Promise<R>, key: string): ((...a: A) => Promise<R>) => {
   const c = unstable_cache(fn, [key], { revalidate: 7 * 86400 });
-  return async (...a) => { try { return await c(...a); } catch (e) { if (/incrementalCache missing|Invariant/.test(String(e))) return fn(...a); throw e; } };
+  return shareCalls(async (...a: A) => { try { return await c(...a); } catch (e) { if (/incrementalCache missing|Invariant/.test(String(e))) return fn(...a); throw e; } });
 };
 
 const api = async (wiki: string, params: Record<string, string>) => {

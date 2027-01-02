@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { shareCalls } from "./shared-call";
 import { parseSections, type Section } from "./wiki-text";
 
 /** Wikidata + Wikipedia for a title, looked up by IMDb id (no key). Cached a week; every failure is just "nothing known". Server only. */
@@ -29,7 +30,7 @@ async function fetchFacts(imdb: string): Promise<WikiFacts> {
 /** Next's data cache, or a plain call when there is none (scripts, tests). */
 function cached<A extends unknown[], R>(fn: (...a: A) => Promise<R>, key: string): (...a: A) => Promise<R> {
   const c = unstable_cache(fn, [key], { revalidate: 7 * 86400 });
-  return async (...a) => { try { return await c(...a); } catch (e) { if (/incrementalCache missing/.test(String(e))) return fn(...a); throw e; } };
+  return shareCalls(async (...a: A) => { try { return await c(...a); } catch (e) { if (/incrementalCache missing/.test(String(e))) return fn(...a); throw e; } });
 }
 
 const factsCached = cached(fetchFacts, "wiki-facts-v1");

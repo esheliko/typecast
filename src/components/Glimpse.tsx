@@ -198,15 +198,24 @@ export function GlimpseProvider({ children }: { children: React.ReactNode }) {
 // something else can change what the server tells (marking a title Watched), so the answer is not kept longer.
 const aboutTtl = () => 60_000;
 const aboutCache = new Map<string, { t: number; p: Promise<GlimpseAbout>; v?: GlimpseAbout }>();
-/** Questions asked within ~50 ms (every visible card's note) go out as one request; the answers stream back, each as soon as it is known. A lone one is the plain GET. A failed note fails alone. */
+/** What is known while the character note is still looked up (`pending`), per question, and who is waiting to show it. */
+const earlyAbout = new Map<string, GlimpseAbout>();
+const earlyWaits = new Map<string, Set<(v: GlimpseAbout) => void>>();
+function onEarly(qs: string, f: (v: GlimpseAbout) => void): () => void {
+  const set = earlyWaits.get(qs) ?? new Set();
+  earlyWaits.set(qs, set.add(f));
+  return () => { set.delete(f); if (!set.size) earlyWaits.delete(qs); };
+}
+/** Questions asked within ~50 ms (every visible card's note) go out as one request; the answers stream back, each as soon as it is known, a slow note's facts ahead of it. A failed note fails alone. */
 const askAbout = createBatcher<GlimpseAbout>(async (keys, sink) => {
-  if (keys.length === 1) {
-    const r = await fetch(`/api/glimpse/info?${keys[0]}`);
-    if (!r.ok) return sink.fail(keys[0]);
-    return sink.answer(keys[0], (await r.json()) as GlimpseAbout);
-  }
   const r = await fetch("/api/glimpse/infos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ qs: keys }) });
-  await readNdjson<{ i: number; v?: GlimpseAbout; err?: number }>(r, (m) => { const k = keys[m.i]; if (k) { if (m.v) sink.answer(k, m.v); else sink.fail(k); } });
+  await readNdjson<{ i: number; v?: GlimpseAbout; e?: 1; err?: number }>(r, (m) => {
+    const k = keys[m.i];
+    if (!k) return;
+    if (m.e && m.v) { earlyAbout.set(k, m.v); earlyWaits.get(k)?.forEach((f) => f(m.v!)); return; }
+    earlyAbout.delete(k);
+    if (m.v) sink.answer(k, m.v); else sink.fail(k);
+  });
 }, { delayMs: 50, max: 24 });
 function loadAbout(qs: string): Promise<GlimpseAbout> {
   const hit = aboutCache.get(qs);
@@ -237,9 +246,10 @@ function About({ info }: { info: GlimpseInfo }) {
   useEffect(() => {
     let live = true;
     loadAbout(qs).then((v) => { if (live) setSt({ qs, v }); }, () => { if (live) setSt({ qs, v: "error" }); });
-    return () => { live = false; };
+    const off = onEarly(qs, (v) => { if (live) setSt((s) => (s && s.qs === qs ? s : { qs, v })); });
+    return () => { live = false; off(); };
   }, [qs]);
-  const cur = st && st.qs === qs ? st.v : peekAbout(qs);
+  const cur = st && st.qs === qs ? st.v : peekAbout(qs) ?? earlyAbout.get(qs);
   if (!cur) return <div className="gl-about" role="status"><p className="muted small"><span className="spin" aria-hidden="true" />Reading up on it…</p></div>;
   if (cur === "error") return <div className="gl-about"><p className="small muted">Could not load the summary right now.</p></div>;
   const { role, title, person } = cur;
@@ -253,12 +263,15 @@ function About({ info }: { info: GlimpseInfo }) {
       {role && (
         <section className="gl-sec-b" aria-label="The role">
           <h3 className="gl-sec">{role.character ? `The character: ${role.character}` : "In this title"}</h3>
-          {role.summary ? (
+          {role.pending ? (
+            // The note's place is kept (gl-wait), and nothing below it can be tapped until it is here, so nothing moves under a finger.
+            <p className="muted small gl-wait" role="status"><span className="spin" aria-hidden="true" />Reading up on the character…</p>
+          ) : role.summary ? (
             <p className="gl-text">{role.summary}{role.source && <> <a className="small" href={role.source.url} target="_blank" rel="noopener noreferrer">{role.source.label}</a></>}</p>
           ) : <p className="small muted">No description of this character found.{role.character && <> <a href={`https://www.google.com/search?q=${encodeURIComponent(`${role.character} ${role.show} character`)}`} target="_blank" rel="noopener noreferrer">Search the web</a></>}</p>}
           {role.short && <p className="small muted">Kept short so it does not give the story away. Mark it Watched to see everything.</p>}
           {reveal}
-          {role.hidden && <SpoilerGate title={role.show} hidden={role.hidden} what="episodes and details" hintKey={info.key} placeHref={info.key ? `/watching?k=${info.key.replace(":", "-")}` : undefined} onShow={() => setRiskFor(base)} />}
+          {role.hidden && !role.pending && <SpoilerGate title={role.show} hidden={role.hidden} what="episodes and details" hintKey={info.key} placeHref={info.key ? `/watching?k=${info.key.replace(":", "-")}` : undefined} onShow={() => setRiskFor(base)} />}
           {role.line && <p className="gl-line">{role.line}</p>}
           {role.note && <p className="small muted">{role.note}</p>}
           {eps.length > 0 && (
@@ -266,7 +279,7 @@ function About({ info }: { info: GlimpseInfo }) {
               {eps.map((x) => <li key={`${x.s}:${x.e}`}><span className="ep-code">{epCode(x.s, x.e)}</span><span className="gl-epn">{x.name}</span><span className="gl-epd">{x.air ? fmtDate(x.air) : ""}</span></li>)}
             </ul>
           )}
-          {!all && role.episodes.length > EPS_SHOWN && <button type="button" className="btn sm" onClick={() => setAll(true)}>All {role.episodes.length} episodes</button>}
+          {!all && !role.pending && role.episodes.length > EPS_SHOWN && <button type="button" className="btn sm" onClick={() => setAll(true)}>All {role.episodes.length} episodes</button>}
           {role.seasonRows.length > 0 && (
             <>
               <ul className="gl-eps" aria-label="Seasons">
