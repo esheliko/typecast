@@ -1,12 +1,12 @@
 import { intParam, titleParam } from "./who-api";
 import { posFromParams } from "./who-scope";
-import { loadAbout } from "./glimpse-data";
+import { loadAbout, type Early } from "./glimpse-data";
 import { getLibraryItem } from "./library";
 import { lineFor } from "./spoiler-line-data";
 import { lineContextFrom, NONE } from "./spoiler-line";
 
 /** The question behind `/api/glimpse/info` (one query string), shared with the batch route so both apply exactly the same spoiler rules. Throws on failure; null means a missing title or person. */
-export async function answerInfo(q: URLSearchParams) {
+export async function answerInfo(q: URLSearchParams, early?: Early) {
   const t = titleParam(q.get("k"));
   const pid = intParam(q.get("p"));
   if (!t && !pid) return null;
@@ -22,5 +22,5 @@ export async function answerInfo(q: URLSearchParams) {
   return loadAbout({ watched,
     ...(t ? { type: t.type, id: t.id } : {}), ...(pid ? { pid } : {}),
     char: q.get("ch")?.trim().slice(0, 80) || undefined, clip, line, nospoil: !reveal && q.get("ns") === "1", hide: q.get("h")?.trim().slice(0, 80) || undefined,
-  });
+  }, early);
 }

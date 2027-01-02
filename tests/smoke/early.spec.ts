@@ -119,4 +119,33 @@ test.describe("show what is known first (server held back)", () => {
     // Breaking Bad is Watching at S2 E3: the list opens on season 2 with episodes 1-3 ticked.
     await expect(page.locator('ul[aria-label="Loading episodes"] li.ep-seen')).toHaveCount(3);
   });
+
+  test("About panel: the character and their episodes show while the note is still looked up; nothing tappable moves", async ({ page }) => {
+    // The server streams a slow note's facts ahead of it. Here the stream is held between the two, which a route cannot do.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __note: () => void }, real = window.fetch;
+      const go = new Promise<void>((r) => { w.__note = r; });
+      window.fetch = async (input, init) => {
+        if (!String(input).includes("/api/glimpse/infos")) return real(input, init);
+        const { qs } = JSON.parse(String(init?.body)) as { qs: string[] };
+        const role = { character: "Test Part", show: "Show", summary: null, source: null, short: false, withheld: false, seasons: [1], line: "In 9 episodes", note: null, seasonRows: [],
+          episodes: Array.from({ length: 9 }, (_, i) => ({ s: 1, e: i + 1, name: `Part ${i + 1}`, air: "2008-01-20" })) };
+        const lines = (x: object) => new TextEncoder().encode(qs.map((_, i) => JSON.stringify({ i, ...x }) + "\n").join(""));
+        return new Response(new ReadableStream({
+          async start(c) { c.enqueue(lines({ e: 1, v: { role: { ...role, pending: true } } })); await go; c.enqueue(lines({ v: { role: { ...role, summary: "The note." } } })); c.close(); },
+        }));
+      };
+    });
+    await page.goto("/title/tv/1396");
+    await page.locator(".credits .gl-b").first().click({ timeout: 30_000 });
+    const panel = page.locator(".gl");
+    await expect(panel.getByText("The character: Test Part")).toBeVisible({ timeout: 10_000 });
+    await expect(panel.getByText("Part 8")).toBeAttached();
+    await expect(panel.getByText("Reading up on the character")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "All 9 episodes" })).toHaveCount(0);
+    await page.evaluate(() => (window as unknown as { __note: () => void }).__note());
+    await expect(panel.getByText("The note.")).toBeVisible();
+    await expect(panel.getByText("Reading up on the character")).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "All 9 episodes" })).toBeAttached();
+  });
 });
