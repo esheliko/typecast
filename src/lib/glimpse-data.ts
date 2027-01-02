@@ -81,7 +81,8 @@ async function aboutRole(type: MediaType, id: number, pid: number, q: AboutQuery
   const clip = safe ? q.clip : null;
   const line = q.watched ? NONE : q.line ?? NONE;
   const held = isHidden(line);
-  // The character note: a paragraph of the Wikipedia cast list, else the show's Fandom wiki. A slow answer is skipped (it is cached for next time).
+  // The character note: a paragraph of the Wikipedia cast list, else the show's Fandom wiki. A slow answer is skipped (it is cached for next time):
+  // later when the rest is already on screen (`early`), since giving up then only loses the note. Two rounds of the batch route's pool still fit its 30 s.
   const blurbFor = (safe: boolean) => within((async () => {
     // The show's article, then the separate "List of … characters" article that long-running shows have. The second needs only the title, so it is asked
     // at the same time; the order of preference stays.
@@ -111,7 +112,7 @@ async function aboutRole(type: MediaType, id: number, pid: number, q: AboutQuery
     }
     const art = arts[0];
     return minor && art ? { text: minor.text, label: `Wikipedia: ${art.title}`, url: art.url } : null;
-  })(), 6000);
+  })(), early ? 11_000 : 6000);
   const blurb = blurbFor(safe);
   // Only when the careful version differs from the full one is there anything to offer; both come from the same cached lookups.
   const fullBlurb = safe ? blurbFor(false) : null;
